@@ -54,6 +54,8 @@ Solo hay dos excepciones:
 
 Como en cualquier conexión, esos sitios ven tu dirección IP.
 
+**Tampoco hay telemetría**, ni nuestra ni de las librerías, y es una regla del proyecto: si algún día hiciera falta algún dato de diagnóstico, se quedaría en tu equipo. Los detalles y cómo se comprueba, en [PRIVACY.md](PRIVACY.md).
+
 ## Los subtítulos de YouTube
 
 Muchos vídeos de YouTube ya traen subtítulos. Con `--youtube` se muestran esos a su tiempo, sin el retraso de transcribir y aunque el reproductor esté en silencio. Si el vídeo no tiene, o suena otra cosa, transcribe como siempre.
@@ -117,6 +119,7 @@ uv venv && uv pip install -e '.[dev]'
 | `lines.py` | Dónde se corta cada línea |
 | `engine.py` | De sonido a líneas |
 | `audio.py` | De dónde sale el sonido en cada sistema |
+| `privacy.py` | Apaga la telemetría del motor |
 | `models.py` | Descarga y comprueba los modelos |
 | `youtube.py` | Los subtítulos de YouTube, con `--youtube` |
 | `cli.py`, `window.py` | La terminal, el JSON y la ventana |

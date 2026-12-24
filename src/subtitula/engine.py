@@ -6,9 +6,12 @@ processor core.
 """
 
 import numpy as np
-import sherpa_onnx
 
 from .lines import ENOUGH, line_end
+from .privacy import no_telemetry
+
+no_telemetry()  # before the engine is loaded
+import sherpa_onnx  # noqa: E402
 
 RATE = 16000
 PAUSE = 0.9  # seconds of quiet that end what is being said

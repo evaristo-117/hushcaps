@@ -53,6 +53,8 @@ There are only two exceptions:
 
 As with any connection, those sites see your IP address.
 
+**There is no telemetry either**, neither ours nor from the libraries, and it is a rule of the project: if any diagnostic data were ever needed, it would stay on your computer. Details, and how it is checked, in [PRIVACY.md](PRIVACY.md#privacy).
+
 ## YouTube captions
 
 With `--youtube`, videos that already have captions show those at their time, with no transcription delay and even with the player muted. If there are none, or something else is playing, it transcribes as usual.

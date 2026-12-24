@@ -98,13 +98,16 @@ def _linux(mic, device):
 
         threading.Thread(target=read, daemon=True).start()
         started = checked = time.time()
+        idle = False
         try:
             while True:
                 # An output with nothing playing may give no samples at all
                 try:
-                    block = blocks.get(timeout=0.5)
+                    block = blocks.get(timeout=0.1 if idle else 0.5)
+                    idle = False
                 except queue.Empty:
-                    block = np.zeros(RATE // 2, np.float32)
+                    block = np.zeros(BLOCK if idle else RATE // 2, np.float32)
+                    idle = True
                 if block is None:
                     break
                 yield block, RATE

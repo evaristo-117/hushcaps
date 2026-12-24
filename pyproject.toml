@@ -18,6 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+youtube = ["yt-dlp"]
 dev = ["pytest", "ruff"]
 
 [project.scripts]

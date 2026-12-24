@@ -42,6 +42,12 @@ def _parser():
     src.add_argument("--file", metavar="WAV", help="a 16-bit WAV file")
     src.add_argument("--stdin", action="store_true", help="raw s16le mono samples at 16 kHz")
     p.add_argument("--realtime", action="store_true", help="play --file at its own pace")
+    p.add_argument(
+        "--youtube",
+        action="store_true",
+        help="use the captions of the YouTube video that is playing, if it has them. "
+        "Asks YouTube for them: it is the only option that uses the internet",
+    )
     p.add_argument("--list-devices", action="store_true", help="and exit")
     p.add_argument("--download", action="store_true", help="only download the model")
     return p
@@ -107,7 +113,10 @@ def _source(args):
 
 
 def main(argv=None):
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.youtube and (args.file or args.stdin or args.mic):
+        parser.error("--youtube only goes with what the computer is playing")
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")  # Windows terminals
@@ -128,13 +137,27 @@ def main(argv=None):
             return 0
         from .engine import Engine  # late: loading it takes a moment
 
+        captions = None
+        if args.youtube:
+            from .youtube import Captions
+
+            captions = Captions(args.letters)
         engine = Engine(folder, args.threads, args.letters)
         out.tell(state="listening")
         if args.json and not args.stdin:
             threading.Thread(target=out.obey, daemon=True).start()
         elif not args.file and not args.stdin:
             print("Listening. Ctrl+C to stop.", file=sys.stderr)
+        reading = False
         for block, rate in _source(args):
+            if captions and captions.active() != reading:
+                reading = not reading
+                engine.forget()
+                out.tell(source="youtube" if reading else "sound")
+            if reading:
+                for text in captions.due():
+                    out.line(text)
+                continue
             for text in engine.feed(block, rate):
                 out.line(text)
         for text in engine.finish():

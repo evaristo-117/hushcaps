@@ -57,6 +57,12 @@ class Engine:
         self.stream.accept_waveform(rate, block)
         return self._decode()
 
+    def forget(self):
+        """Drops what it was hearing."""
+        self.stream = self.model.create_stream()
+        self.given = 0
+        self.lead = []
+
     def finish(self):
         """No more audio: whatever is left."""
         self.stream.accept_waveform(RATE, np.zeros(int(RATE * 1.5), np.float32))

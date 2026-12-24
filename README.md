@@ -4,7 +4,7 @@ Subtítulos en vivo de **lo que esté sonando en tu computadora**: un vídeo, un
 
 *[English](README.en.md)*
 
-- **Privado.** Todo ocurre en tu equipo. El sonido no se envía ni se guarda.
+- **Privado.** Todo ocurre en tu equipo. El sonido no se envía ni se guarda. [Por qué no se conecta a internet](#por-qué-no-se-conecta-a-internet).
 - **Ligero.** Usa cerca del 4 % de un núcleo (medido en un Ryzen 7 5800X) y unos 300 MB de memoria. No necesita tarjeta gráfica.
 - **Se deja leer.** Salen líneas cortas que ya no cambian, entre uno y dos segundos después de la voz.
 
@@ -28,9 +28,40 @@ subtitula --save charla.txt    # además lo guarda en un archivo
 subtitula --letters 30         # líneas más cortas, que salen antes
 subtitula --file audio.wav     # transcribe un WAV
 subtitula --mic                # escucha el micrófono
+subtitula --youtube            # usa los subtítulos de YouTube si los hay (se conecta)
 ```
 
 El modelo español también se defiende con el inglés, así que sirve para vídeos que mezclan los dos.
+
+## Por qué no se conecta a internet
+
+Para transcribir no le hace falta: el modelo de voz está en tu disco y trabaja en tu procesador.
+
+| Motivo | Qué significa para ti |
+|---|---|
+| Privacidad | Lo que suena en tu equipo puede ser una llamada, una reunión o una clase. No sale de él. |
+| Sin cuentas ni pagos | No hay que registrarse, ni pagar por minuto, ni poner una clave. |
+| Funciona siempre | En un avión, con mala conexión o si un servicio cierra. |
+| Retraso estable | No depende de tu conexión ni de un servidor ocupado. |
+| Se puede comprobar | El código es abierto. Desconecta la red y verás que sigue igual. |
+
+Solo hay dos excepciones:
+
+| Cuándo se conecta | A dónde | Qué envía | Cómo evitarlo |
+|---|---|---|---|
+| La primera vez con cada idioma | GitHub, a descargar el modelo | Nada tuyo: es una descarga normal | Copia la carpeta del modelo desde otro equipo |
+| Solo si pones `--youtube` | YouTube, a pedir los subtítulos | Qué vídeo estás viendo. Nunca el sonido | No uses la opción: está apagada de serie |
+
+Como en cualquier conexión, esos sitios ven tu dirección IP.
+
+## Los subtítulos de YouTube
+
+Muchos vídeos de YouTube ya traen subtítulos. Con `--youtube` se muestran esos a su tiempo, sin el retraso de transcribir y aunque el reproductor esté en silencio. Si el vídeo no tiene, o suena otra cosa, transcribe como siempre.
+
+- Solo en Linux. Necesita [`playerctl`](https://github.com/altdesktop/playerctl) y un navegador que informe de la dirección del vídeo; probado con Firefox.
+- Se instala con `uv tool install '.[youtube]'`, que añade [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube cambia a menudo: si deja de funcionar, prueba `uv tool upgrade subtitula`.
+- Usa el idioma original del vídeo, no el de `--lang`.
+- Si el vídeo se queda cargando, los subtítulos pueden adelantarse hasta que siga.
 
 ## Dónde funciona
 
@@ -58,6 +89,7 @@ La ventana usa tkinter, que en algunos Linux va aparte (`python3-tk`, `tk`). En 
 {"state": "downloading", "percent": 40}
 {"state": "listening"}
 {"line": "Desde entonces, buscando vengarse,"}
+{"source": "youtube"}
 {"error": "..."}
 ```
 
@@ -86,6 +118,7 @@ uv venv && uv pip install -e '.[dev]'
 | `engine.py` | De sonido a líneas |
 | `audio.py` | De dónde sale el sonido en cada sistema |
 | `models.py` | Descarga y comprueba los modelos |
+| `youtube.py` | Los subtítulos de YouTube, con `--youtube` |
 | `cli.py`, `window.py` | La terminal, el JSON y la ventana |
 
 ## Licencias

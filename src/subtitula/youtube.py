@@ -1,0 +1,216 @@
+"""The captions YouTube already has, shown at their time. Only with --youtube.
+
+The browser tells the system which video is playing and where it is (MPRIS, read
+with playerctl). With that, the captions are fetched once per video, and there is
+nothing to transcribe. This is the only part that uses the internet while
+subtitula runs, and all it sends is the id of the video.
+"""
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+
+from .lines import ENOUGH, line_end
+
+VIDEO = re.compile(
+    r"https://(?:www\.|m\.|music\.)?youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|live/)"
+    r"([\w-]{11})(?![\w-])"
+)
+GAP = 1.5  # seconds between two words that start a new line
+EARLY = 0.3  # seconds a line comes before its first word
+RETRY = (0, 4, 20)  # seconds before each try: now and then YouTube answers without them
+FORMAT = "{{status}}\t{{position}}\t{{mpris:length}}\t{{xesam:url}}"
+
+
+def video_id(url):
+    found = VIDEO.match(url)
+    return found and found[1]
+
+
+def pick(info):
+    """The captions in the language of the video: written by somebody, or automatic."""
+    auto = info.get("automatic_captions") or {}
+    written = {k: v for k, v in (info.get("subtitles") or {}).items() if k != "live_chat"}
+    # A dubbed video has an "-orig" for every voice it was dubbed to
+    origs = [k for k in auto if k.endswith("-orig")]
+    lang = (info.get("language") or (origs[0] if len(origs) == 1 else "")).split("-")[0]
+    orig = next((k for k in origs if k.split("-")[0] == lang), None)
+    formats = next((v for k, v in written.items() if k.split("-")[0] == lang), None)
+    if not formats and not lang and len(written) == 1:
+        formats = next(iter(written.values()))
+    formats = formats or auto.get(orig) or []
+    return next((f["url"] for f in formats if f.get("ext") == "json3"), None)
+
+
+def to_lines(data, letters=ENOUGH):
+    """YouTube's json3 into [(second, line)]."""
+    groups, running = [], None
+    for event in data.get("events", []):
+        start = event.get("tStartMs", 0) / 1000
+        segs = event.get("segs") or []
+        if any("tOffsetMs" in s for s in segs) or event.get("aAppend"):
+            # Automatic ones: every word has its time, and the events cut anywhere
+            for seg in segs:
+                at = start + seg.get("tOffsetMs", 0) / 1000
+                for word in seg.get("utf8", "").split():
+                    if running is None or at - running[-1][0] > GAP:
+                        running = []
+                        groups.append(running)
+                    running.append((at, word))
+        else:
+            # Written ones: somebody already chose what goes together
+            words = "".join(s.get("utf8", "") for s in segs).split()
+            step = event.get("dDurationMs", 0) / 1000 / max(1, len(words))
+            if words:
+                groups.append([(start + i * step, w) for i, w in enumerate(words)])
+                running = None
+    lines = []
+    for group in groups:
+        while group:
+            n = line_end([w for _, w in group], len(group), True, letters)
+            lines.append((group[0][0], " ".join(w for _, w in group[:n])))
+            group = group[n:]
+    return sorted(lines, key=lambda x: x[0])
+
+
+def fetch(video):
+    """(lines, seconds the video lasts), or None if it has no captions."""
+    import yt_dlp
+
+    class Quiet:
+        def debug(self, _):
+            pass
+
+        info = warning = error = debug
+
+    options = {
+        "logger": Quiet(),
+        "noplaylist": True,
+        "skip_download": True,
+        "ignore_no_formats_error": True,
+        "socket_timeout": 15,
+    }
+    with yt_dlp.YoutubeDL(options) as ydl:
+        info = ydl.extract_info("https://www.youtube.com/watch?v=" + video, download=False)
+        url = None if info.get("is_live") else pick(info)
+        if not url:
+            return None
+        return json.loads(ydl.urlopen(url).read()), info.get("duration") or 0
+
+
+class Clock:
+    """Where the video is. Firefox only tells whole seconds, so in between it
+    runs on its own and every answer just keeps it inside that second."""
+
+    def __init__(self):
+        self.at = self.when = None
+
+    def now(self, when):
+        return None if self.at is None else self.at + when - self.when
+
+    def heard(self, position, when):
+        """Returns how much it had to be corrected."""
+        guess = self.now(when)
+        if position % 1 > 0.001:  # a player that tells it exactly
+            low = high = position
+        else:
+            low, high = position, position + 1
+        self.at = low if guess is None else min(max(guess, low), high)
+        self.when = when
+        return 1.0 if guess is None else abs(self.at - guess)
+
+
+class Captions:
+    def __init__(self, letters=ENOUGH, player=None):
+        for name, there in (("playerctl", shutil.which("playerctl")), ("yt-dlp", _has_yt_dlp())):
+            if not there:
+                raise RuntimeError(f"--youtube needs {name}, see the README")
+        # They come with time to spare: there is no reason for very short lines
+        self.letters = max(letters, ENOUGH)
+        self.command = ["playerctl", *(["-p", player] if player else ["-a"])]
+        self.command += ["metadata", "--format", FORMAT]
+        self.known = {}  # video -> (lines, seconds) / None: it has none, or is on its way
+        self.current = None  # (video, clock) of what is playing with captions
+        self.shown = None  # (video, second) up to where lines were given
+        threading.Thread(target=self._watch, daemon=True).start()
+
+    def _ask(self):
+        """(video, position, length) of the YouTube video that is playing."""
+        try:
+            done = subprocess.run(self.command, capture_output=True, text=True, timeout=3)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        for row in done.stdout.splitlines():
+            status, position, length, url = (row.split("\t") + [""] * 4)[:4]
+            if status == "Playing" and position.isdigit() and video_id(url):
+                return video_id(url), int(position) / 1e6, int(length or 0) / 1e6
+        return None
+
+    def _get(self, video):
+        why = "it has none"
+        for wait in RETRY:
+            time.sleep(wait)
+            try:
+                got = fetch(video)
+                if got:
+                    self.known[video] = to_lines(got[0], self.letters), got[1]
+                    return
+            except Exception as e:  # yt-dlp may fail in many ways; the sound is still there
+                why = str(e)[:200]
+        print(f"subtitula: no YouTube captions for {video}: {why}", file=sys.stderr)
+
+    def _watch(self):
+        video, clock, settle = None, Clock(), 0
+        while True:
+            playing = self._ask()
+            when = time.monotonic()
+            if not playing:
+                video = self.current = None
+                time.sleep(1)
+                continue
+            if playing[0] != video:
+                video, clock, settle = playing[0], Clock(), when + 5
+                if video not in self.known:
+                    self.known[video] = None
+                    threading.Thread(target=self._get, args=(video,), daemon=True).start()
+            if clock.heard(playing[1], when) > 0.35:
+                settle = when + 5
+            lines, seconds = self.known[video] or (None, 0)
+            # Another length means an advert is playing in its place
+            advert = playing[2] and seconds and abs(playing[2] - seconds) > 3
+            self.current = (video, clock) if lines and not advert else None
+            # Often at first, to find where the seconds change
+            time.sleep(0.2 if when < settle else 1)
+
+    def active(self):
+        return self.current is not None
+
+    def due(self):
+        """The lines whose time has come since the last call."""
+        current = self.current
+        if not current:
+            return []
+        video, clock = current
+        now = clock.now(time.monotonic()) + EARLY
+        lines = self.known[video][0]
+        before = self.shown[1] if self.shown and self.shown[0] == video else None
+        if before is None or not -1.5 < now - before < 3:
+            # Just arrived, or jumped: only the line being said
+            self.shown = (video, now)
+            return [text for at, text in lines if now - 4 < at <= now][-1:]
+        if now <= before:
+            return []
+        self.shown = (video, now)
+        return [text for at, text in lines if before < at <= now]
+
+
+def _has_yt_dlp():
+    try:
+        import yt_dlp  # noqa: F401
+    except ImportError:
+        return False
+    return True

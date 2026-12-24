@@ -4,7 +4,7 @@ Live subtitles of **whatever your computer is playing**: a video, a call, a stre
 
 *[Español](README.md)*
 
-- **Private.** Everything happens on your computer. The sound is never sent or stored.
+- **Private.** Everything happens on your computer. The sound is never sent or stored. [Why it does not go online](#why-it-does-not-go-online).
 - **Light.** About 4% of one core (measured on a Ryzen 7 5800X) and some 300 MB of memory. No graphics card needed.
 - **Readable.** Short lines that never change once shown, one to two seconds behind the voice.
 
@@ -27,9 +27,40 @@ subtitula --save talk.txt      # also writes it to a file
 subtitula --letters 30         # shorter lines, which come out sooner
 subtitula --file audio.wav     # transcribes a WAV
 subtitula --mic                # listens to the microphone
+subtitula --youtube            # uses the captions of YouTube if there are any (goes online)
 ```
 
 The Spanish model also copes with English, so it suits videos that mix both.
+
+## Why it does not go online
+
+It has no need to: the speech model is on your disk and runs on your processor.
+
+| Reason | What it means for you |
+|---|---|
+| Privacy | What your computer plays may be a call, a meeting or a class. It stays there. |
+| No accounts, no fees | Nothing to sign up for, no price per minute, no key. |
+| Always works | On a plane, on a bad connection, or if some service shuts down. |
+| Steady delay | It does not depend on your connection or on a busy server. |
+| You can check | The code is open. Unplug the network and it goes on the same. |
+
+There are only two exceptions:
+
+| When it connects | Where to | What it sends | How to avoid it |
+|---|---|---|---|
+| The first time with each language | GitHub, to download the model | Nothing of yours: it is a plain download | Copy the model folder from another computer |
+| Only with `--youtube` | YouTube, to ask for the captions | Which video you are watching. Never the sound | Do not use the option: it is off by default |
+
+As with any connection, those sites see your IP address.
+
+## YouTube captions
+
+With `--youtube`, videos that already have captions show those at their time, with no transcription delay and even with the player muted. If there are none, or something else is playing, it transcribes as usual.
+
+- Linux only. It needs [`playerctl`](https://github.com/altdesktop/playerctl) and a browser that tells the address of the video; tested with Firefox.
+- Install it with `uv tool install '.[youtube]'`, which adds [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube changes often: if it stops working, try `uv tool upgrade subtitula`.
+- It uses the original language of the video, not the one in `--lang`.
+- If the video stalls while loading, the captions may run ahead until it goes on.
 
 ## Where it works
 
@@ -51,7 +82,7 @@ The window uses tkinter, a separate package on some Linux systems (`python3-tk`,
 
 ## From another program
 
-`subtitula --json` writes one object per line (`state`, `line`, `error`) and takes orders on standard input: `save PATH`, answered with `{"saved": "PATH"}` (`null` if nothing has been said yet), and `quit`.
+`subtitula --json` writes one object per line (`state`, `line`, `source`, `error`) and takes orders on standard input: `save PATH`, answered with `{"saved": "PATH"}` (`null` if nothing has been said yet), and `quit`.
 
 ## Limits
 

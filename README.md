@@ -25,6 +25,7 @@ subtitula                      # en la terminal
 subtitula --window             # en una ventana flotante
 subtitula --lang en            # es, en, fr o de
 subtitula --save charla.txt    # además lo guarda en un archivo
+subtitula --letters 30         # líneas más cortas, que salen antes
 subtitula --file audio.wav     # transcribe un WAV
 subtitula --mic                # escucha el micrófono
 ```

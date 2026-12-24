@@ -24,6 +24,7 @@ The first run downloads the speech model (118 MB for Spanish, 55 MB for the othe
 subtitula --lang en            # in the terminal; es (default), en, fr or de
 subtitula --window             # in a floating window
 subtitula --save talk.txt      # also writes it to a file
+subtitula --letters 30         # shorter lines, which come out sooner
 subtitula --file audio.wav     # transcribes a WAV
 subtitula --mic                # listens to the microphone
 ```

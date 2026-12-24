@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from . import __version__, audio, models
+from .lines import ENOUGH
 
 
 def _parser():
@@ -24,6 +25,14 @@ def _parser():
     p.add_argument("-s", "--save", metavar="FILE", help="also add the text to this file")
     p.add_argument("--threads", type=int, default=1, metavar="N",
                    help="processor threads; more is only needed on very slow machines")  # fmt: skip
+    p.add_argument(
+        "--letters",
+        type=int,
+        default=ENOUGH,
+        metavar="N",
+        choices=range(20, 101),
+        help=f"length of a line, 20 to 100 (default: {ENOUGH}); shorter ones come out sooner",
+    )
     show = p.add_argument_group("how to show it").add_mutually_exclusive_group()
     show.add_argument("-w", "--window", action="store_true", help="in a floating window")
     show.add_argument("--json", action="store_true", help="JSON lines, for other programs")
@@ -119,7 +128,7 @@ def main(argv=None):
             return 0
         from .engine import Engine  # late: loading it takes a moment
 
-        engine = Engine(folder, args.threads)
+        engine = Engine(folder, args.threads, args.letters)
         out.tell(state="listening")
         if args.json and not args.stdin:
             threading.Thread(target=out.obey, daemon=True).start()

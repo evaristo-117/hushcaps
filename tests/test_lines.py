@@ -1,4 +1,4 @@
-from subtitula.lines import MOST, line_end
+from subtitula.lines import line_end, most
 
 
 def cut(text, last=False):
@@ -34,7 +34,7 @@ def test_never_too_long_and_loses_nothing():
     while words:
         n = line_end(words, len(words), last=True)
         assert n > 0
-        assert len(" ".join(words[:n])) <= MOST
+        assert len(" ".join(words[:n])) <= most()
         seen += words[:n]
         words = words[n:]
     assert len(seen) == 12 * 7
@@ -42,6 +42,12 @@ def test_never_too_long_and_loses_nothing():
 
 def test_a_word_longer_than_a_line_still_goes_out():
     assert line_end(["a" * 100, "b"], 1) == 1
+
+
+def test_short_lines():
+    words = "el escarabajo observaba los lugares donde el águila".split()
+    n = line_end(words, len(words) - 1, enough=30)
+    assert " ".join(words[:n]) == "el escarabajo observaba los lugares"
 
 
 def test_nothing():

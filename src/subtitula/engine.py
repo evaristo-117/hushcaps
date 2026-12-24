@@ -8,7 +8,7 @@ processor core.
 import numpy as np
 import sherpa_onnx
 
-from .lines import line_end
+from .lines import ENOUGH, line_end
 
 RATE = 16000
 PAUSE = 0.9  # seconds of quiet that end what is being said
@@ -18,7 +18,8 @@ LEAD = 0.5  # seconds kept from before the sound comes back
 
 
 class Engine:
-    def __init__(self, model, threads=1):
+    def __init__(self, model, threads=1, letters=ENOUGH):
+        self.letters = letters
         self.model = sherpa_onnx.OnlineRecognizer.from_transducer(
             tokens=str(model / "tokens.txt"),
             encoder=str(model / "encoder.onnx"),
@@ -82,7 +83,7 @@ class Engine:
         lines = []
         while words:
             # The last word may still grow, or get its comma
-            n = line_end(words, len(words) if last else len(words) - 1, last)
+            n = line_end(words, len(words) if last else len(words) - 1, last, self.letters)
             if not n:
                 break
             lines.append(" ".join(words[:n]))

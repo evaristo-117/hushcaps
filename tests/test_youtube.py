@@ -1,5 +1,5 @@
 from subtitula import youtube
-from subtitula.youtube import Captions, Clock, pick, to_lines, video_id
+from subtitula.youtube import Captions, Clock, pick, system_language, to_lines, video_id
 
 ID = "abcdefghi-_"
 
@@ -17,12 +17,39 @@ def fmt(url):
     return [{"ext": "vtt", "url": "no"}, {"ext": "json3", "url": url}]
 
 
-def test_picks_the_language_of_the_video():
-    auto = {"en": fmt("translated"), "ar-orig": fmt("dubbed"), "es-orig": fmt("auto")}
-    assert pick({"automatic_captions": auto, "language": "es-US"}) == "auto"
-    written = {"live_chat": fmt("chat"), "en": fmt("english"), "es-419": fmt("written")}
-    assert pick({"automatic_captions": auto, "subtitles": written, "language": "es"}) == "written"
-    assert pick({"subtitles": {"live_chat": fmt("chat")}}) is None
+def test_a_dubbed_video_uses_the_language_of_the_system():
+    # A video in Portuguese, dubbed, with captions written in three languages
+    written = {k: fmt(k) for k in ("live_chat", "en-US", "pt-BR", "es-US")}
+    info = {"language": "pt-BR", "subtitles": written, "automatic_captions": {}}
+    assert pick(info, "es-DO") == ["es-US", "pt-BR"]
+    assert pick(info, "") == ["pt-BR"]
+
+
+def test_automatic_ones_of_the_system_before_a_translation():
+    auto = {"es": fmt("x?lang=ar&tlang=es"), "ar-orig": fmt("ar"), "es-orig": fmt("es")}
+    assert pick({"language": "ar", "automatic_captions": auto}, "es-DO") == ["es", "ar"]
+
+
+def test_translates_when_there_is_nothing_else():
+    auto = {"es": fmt("x?lang=fr&tlang=es"), "fr-orig": fmt("x?lang=fr"), "en-orig": fmt("en")}
+    info = {"language": "en", "automatic_captions": auto}
+    assert pick(info, "es-DO") == ["en&tlang=es", "en"]
+
+
+def test_same_country_first_and_nothing_at_all():
+    written = {"es-419": fmt("latin"), "es-DO": fmt("here")}
+    assert pick({"subtitles": written}, "es-DO")[0] == "here"
+    assert pick({"subtitles": {"live_chat": fmt("chat")}}, "es-DO") == []
+
+
+def test_system_language(monkeypatch):
+    for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        monkeypatch.delenv(name, raising=False)
+    assert system_language() == ""
+    monkeypatch.setenv("LANG", "es_DO.UTF-8")
+    assert system_language() == "es-DO"
+    monkeypatch.setenv("LC_ALL", "C.UTF-8")
+    assert system_language() == ""
 
 
 def test_automatic_captions():

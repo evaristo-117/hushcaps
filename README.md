@@ -50,7 +50,7 @@ Solo hay dos excepciones:
 | Cuándo se conecta | A dónde | Qué envía | Cómo evitarlo |
 |---|---|---|---|
 | La primera vez con cada idioma | GitHub, a descargar el modelo | Nada tuyo: es una descarga normal | Copia la carpeta del modelo desde otro equipo |
-| Solo si pones `--youtube` | YouTube, a pedir los subtítulos | Qué vídeo estás viendo. Nunca el sonido | No uses la opción: está apagada de serie |
+| Solo si pones `--youtube` | YouTube, a pedir los subtítulos | Qué vídeo estás viendo y tu idioma. Nunca el sonido | No uses la opción: está apagada de serie |
 
 Como en cualquier conexión, esos sitios ven tu dirección IP.
 
@@ -62,7 +62,7 @@ Muchos vídeos de YouTube ya traen subtítulos. Con `--youtube` se muestran esos
 
 - Solo en Linux. Necesita [`playerctl`](https://github.com/altdesktop/playerctl) y un navegador que informe de la dirección del vídeo; probado con Firefox.
 - Se instala con `uv tool install '.[youtube]'`, que añade [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube cambia a menudo: si deja de funcionar, prueba `uv tool upgrade subtitula`.
-- Usa el idioma original del vídeo, no el de `--lang`.
+- Salen en el idioma de tu sistema (`LANG`): los escritos por alguien, los automáticos o, si no hay, traducidos por YouTube, que a menudo rechaza esas traducciones. Si nada de eso está disponible, en el idioma del vídeo. `--lang` no influye.
 - Si el vídeo se queda cargando, los subtítulos pueden adelantarse hasta que siga.
 
 ## Dónde funciona

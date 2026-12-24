@@ -3,10 +3,11 @@
 The browser tells the system which video is playing and where it is (MPRIS, read
 with playerctl). With that, the captions are fetched once per video, and there is
 nothing to transcribe. This is the only part that uses the internet while
-subtitula runs, and all it sends is the id of the video.
+subtitula runs, and all it sends is the id of the video and the language wanted.
 """
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -31,19 +32,41 @@ def video_id(url):
     return found and found[1]
 
 
-def pick(info):
-    """The captions in the language of the video: written by somebody, or automatic."""
-    auto = info.get("automatic_captions") or {}
-    written = {k: v for k, v in (info.get("subtitles") or {}).items() if k != "live_chat"}
-    # A dubbed video has an "-orig" for every voice it was dubbed to
-    origs = [k for k in auto if k.endswith("-orig")]
-    lang = (info.get("language") or (origs[0] if len(origs) == 1 else "")).split("-")[0]
-    orig = next((k for k in origs if k.split("-")[0] == lang), None)
-    formats = next((v for k, v in written.items() if k.split("-")[0] == lang), None)
-    if not formats and not lang and len(written) == 1:
-        formats = next(iter(written.values()))
-    formats = formats or auto.get(orig) or []
-    return next((f["url"] for f in formats if f.get("ext") == "json3"), None)
+def system_language():
+    """As in "es-DO", or "" if the system does not say."""
+    for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        value = os.environ.get(name, "").split(".")[0].split("@")[0]
+        if value:
+            return "" if value in ("C", "POSIX") else value.replace("_", "-")
+    return ""
+
+
+def pick(info, wanted):
+    """Where the captions are, from the best to the last resort.
+
+    In the language of the system (`wanted`): written by somebody, automatic, or
+    translated by YouTube. If there is no way, in the language of the video.
+    """
+    written, auto = {}, {}
+    for tracks, found in (("subtitles", written), ("automatic_captions", auto)):
+        for key, formats in (info.get(tracks) or {}).items():
+            url = next((f["url"] for f in formats or [] if f.get("ext") == "json3"), None)
+            # The automatic ones come mixed with their translations
+            if url and key != "live_chat" and "tlang=" not in url:
+                found[key.removesuffix("-orig")] = url
+
+    def best(tracks, lang):
+        same = [k for k in tracks if lang and k.split("-")[0] == lang.split("-")[0]]
+        same.sort(key=lambda k: k != lang)  # the same country first
+        return [tracks[k] for k in same[:1]]
+
+    original = info.get("language") or ""
+    everything = [*written.values(), *auto.values()]
+    own = best(written, original) + best(auto, original) or everything[:1]
+    urls = best(written, wanted) + best(auto, wanted)
+    if not urls and wanted:
+        urls = [f"{url}&tlang={wanted.split('-')[0]}" for url in own[:1]]
+    return list(dict.fromkeys(urls + own))
 
 
 def to_lines(data, letters=ENOUGH):
@@ -96,10 +119,17 @@ def fetch(video):
     }
     with yt_dlp.YoutubeDL(options) as ydl:
         info = ydl.extract_info("https://www.youtube.com/watch?v=" + video, download=False)
-        url = None if info.get("is_live") else pick(info)
-        if not url:
-            return None
-        return json.loads(ydl.urlopen(url).read()), info.get("duration") or 0
+        urls = [] if info.get("is_live") else pick(info, system_language())
+        for n, url in enumerate(urls, 1):
+            try:
+                data = json.loads(ydl.urlopen(url).read())
+            except Exception:
+                if n == len(urls):
+                    raise
+                continue  # translations are refused now and then
+            if data.get("events"):
+                return data, info.get("duration") or 0
+    return None
 
 
 class Clock:

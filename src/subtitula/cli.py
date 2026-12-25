@@ -37,7 +37,7 @@ def _parser(saved):
     p.add_argument("--realtime", action="store_true", help="play --file at its own pace")
     p.add_argument("--youtube", action=argparse.BooleanOptionalAction,
                    help="use the captions of the YouTube video that is playing, if it has them. "
-                   "Asks YouTube for them: it is the only option that uses the internet")  # fmt: skip
+                   "Goes online: it asks YouTube for them")  # fmt: skip
     p.add_argument("--captions-lang", metavar="LANG", default=saved["captions_lang"],
                    help="language of those captions, as in es or pt-BR (default: the system's)")  # fmt: skip
     p.add_argument("--translate", action=argparse.BooleanOptionalAction,

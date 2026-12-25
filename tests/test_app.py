@@ -13,13 +13,13 @@ from PySide6.QtCore import QtMsgType, qInstallMessageHandler  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from subtitula import app as windows  # noqa: E402
-from subtitula import config, texts  # noqa: E402
+from hushcaps import app as windows  # noqa: E402
+from hushcaps import config, texts  # noqa: E402
 
 
 @pytest.fixture
 def app(monkeypatch, tmp_path):
-    monkeypatch.setenv("SUBTITULA_CONFIG", str(tmp_path / "deep" / "config.json"))
+    monkeypatch.setenv("HUSHCAPS_CONFIG", str(tmp_path / "deep" / "config.json"))
     QApplication.instance() or QApplication(["test"])
     complaints = []
 
@@ -53,7 +53,7 @@ def test_every_look_is_drawn(app):
         app.line.emit(json.dumps({"line": "Hello there", "words": words, "next": "And more"}))
         app.line.emit(json.dumps({"line": "Without its times"}))
         QTest.qWait(120)
-    assert "subtitula," in shown()
+    assert "hushcaps," in shown()
 
 
 def test_changes_are_saved_and_wrong_ones_are_not(app):
@@ -91,14 +91,14 @@ def test_everything_said_in_the_windows_is_in_spanish():
 def test_the_menu_entry(monkeypatch, tmp_path, capsys):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     assert windows.add_to_menu() == 0
-    text = (tmp_path / "applications/subtitula.desktop").read_text()
-    assert "--settings" in text and "Icon=subtitula" in text
-    assert (tmp_path / "icons/hicolor/64x64/apps/subtitula.png").stat().st_size > 100
+    text = (tmp_path / "applications/hushcaps.desktop").read_text()
+    assert "--settings" in text and "Icon=hushcaps" in text
+    assert (tmp_path / "icons/hicolor/64x64/apps/hushcaps.png").stat().st_size > 100
 
 
 def test_a_second_one_only_calls_the_first(app):
     server = windows.QLocalServer()
-    name = f"subtitula-test-{os.getpid()}"
+    name = f"hushcaps-test-{os.getpid()}"
     assert not windows._call_running(name)
     assert server.listen(name)
     assert windows._call_running(name)

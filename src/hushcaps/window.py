@@ -1,7 +1,7 @@
 """A small floating window, with nothing but what Python brings, for when there
 is no PySide6.
 
-It runs `subtitula --json` apart and only draws its lines. Drag it to move it,
+It runs `hushcaps --json` apart and only draws its lines. Drag it to move it,
 double click or Esc to close it.
 """
 
@@ -22,18 +22,18 @@ def run(args):
         import tkinter as tk
         from tkinter import font
     except ImportError:
-        print("subtitula: the window needs tkinter (python3-tk on Debian and Ubuntu, "
+        print("hushcaps: the window needs tkinter (python3-tk on Debian and Ubuntu, "
               "tk on Arch, python-tk on Homebrew)", file=sys.stderr)  # fmt: skip
         return 1
     try:
         root = tk.Tk()
     except tk.TclError as e:
-        print(f"subtitula: {e}", file=sys.stderr)
+        print(f"hushcaps: {e}", file=sys.stderr)
         return 1
 
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     engine = subprocess.Popen(
-        [sys.executable, "-m", "subtitula", "--json", *args],
+        [sys.executable, "-m", "hushcaps", "--json", *args],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
         creationflags=flags)  # fmt: skip
     events = queue.Queue()
@@ -45,7 +45,7 @@ def run(args):
 
     threading.Thread(target=read, daemon=True).start()
 
-    root.title("subtitula")
+    root.title("hushcaps")
     root.overrideredirect(True)
     root.configure(bg=BACK)
     root.attributes("-topmost", True)

@@ -1,11 +1,11 @@
 import json
 from pathlib import Path
 
-from subtitula import cli, config
+from hushcaps import cli, config
 
 
 def test_nothing_saved(monkeypatch, tmp_path):
-    monkeypatch.setenv("SUBTITULA_CONFIG", str(tmp_path / "no.json"))
+    monkeypatch.setenv("HUSHCAPS_CONFIG", str(tmp_path / "no.json"))
     values = config.load()
     assert values["letters"] == 44
     assert values["youtube"] is False  # it goes online: only if somebody says so
@@ -13,7 +13,7 @@ def test_nothing_saved(monkeypatch, tmp_path):
 
 def test_good_values_stay_and_bad_ones_do_not(monkeypatch, tmp_path, capsys):
     path = tmp_path / "config.json"
-    monkeypatch.setenv("SUBTITULA_CONFIG", str(path))
+    monkeypatch.setenv("HUSHCAPS_CONFIG", str(path))
     path.write_text(json.dumps({"look": "ai", "letters": 5, "youtube": "yes", "other": 1}))
     values = config.load()
     assert (values["look"], values["letters"], values["youtube"]) == ("ai", 44, False)
@@ -25,7 +25,7 @@ def test_good_values_stay_and_bad_ones_do_not(monkeypatch, tmp_path, capsys):
 
 def test_the_command_line_wins(monkeypatch, tmp_path):
     path = tmp_path / "config.json"
-    monkeypatch.setenv("SUBTITULA_CONFIG", str(path))
+    monkeypatch.setenv("HUSHCAPS_CONFIG", str(path))
     path.write_text(json.dumps({"letters": 30, "lang": "en"}))
     parser = cli._parser(config.load())
     assert parser.parse_args([]).letters == 30

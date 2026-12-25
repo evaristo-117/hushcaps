@@ -2,7 +2,7 @@
 
 *[English below](#privacy)*
 
-**Regla del proyecto: `subtitula` no recopila telemetría. Si algún día hiciera falta algún dato de uso o de diagnóstico, se quedaría en el equipo donde se ejecuta y nunca se enviaría.**
+**Regla del proyecto: `hushcaps` no recopila telemetría. Si algún día hiciera falta algún dato de uso o de diagnóstico, se quedaría en el equipo donde se ejecuta y nunca se enviaría.**
 
 | Dato | ¿Se recopila? | ¿Sale del equipo? |
 |---|---|---|
@@ -22,7 +22,7 @@ ONNX Runtime, el motor que va dentro de sherpa-onnx, incluye telemetría de Micr
 | Sistema | En la versión que usamos (sherpa-onnx 2.0.4) | Qué hacemos |
 |---|---|---|
 | Linux y macOS | No lleva el módulo de envío | Se apaga igualmente |
-| Windows | Encendida de serie: da eventos a Windows, que puede enviarlos según tu configuración de diagnóstico | Se apaga antes de arrancar el motor. Si no se puede, `subtitula` no arranca |
+| Windows | Encendida de serie: da eventos a Windows, que puede enviarlos según tu configuración de diagnóstico | Se apaga antes de arrancar el motor. Si no se puede, `hushcaps` no arranca |
 
 Las versiones más nuevas pueden enviarla por internet en todos los sistemas. Por eso la versión está fijada en `pyproject.toml`.
 
@@ -36,7 +36,7 @@ Las versiones más nuevas pueden enviarla por internet en todos los sistemas. Po
 
 # Privacy
 
-**Rule of the project: `subtitula` collects no telemetry. If any usage or diagnostic data were ever needed, it would stay on the computer it runs on and never be sent.**
+**Rule of the project: `hushcaps` collects no telemetry. If any usage or diagnostic data were ever needed, it would stay on the computer it runs on and never be sent.**
 
 | Data | Collected? | Leaves the computer? |
 |---|---|---|
@@ -56,7 +56,7 @@ ONNX Runtime, the engine inside sherpa-onnx, includes Microsoft telemetry in som
 | System | In the version we use (sherpa-onnx 2.0.4) | What we do |
 |---|---|---|
 | Linux and macOS | It lacks the part that sends | Turned off all the same |
-| Windows | On by default: it gives events to Windows, which may send them depending on your diagnostics settings | Turned off before the engine starts. If that fails, `subtitula` does not start |
+| Windows | On by default: it gives events to Windows, which may send them depending on your diagnostics settings | Turned off before the engine starts. If that fails, `hushcaps` does not start |
 
 Newer versions can send it over the internet on every system. That is why the version is pinned in `pyproject.toml`.
 

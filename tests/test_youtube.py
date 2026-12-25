@@ -1,5 +1,5 @@
-from subtitula import youtube
-from subtitula.youtube import Captions, Clock, pick, system_language, to_groups, to_lines, video_id
+from hushcaps import youtube
+from hushcaps.youtube import Captions, Clock, pick, system_language, to_groups, to_lines, video_id
 
 ID = "abcdefghi-_"
 

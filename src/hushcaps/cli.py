@@ -1,4 +1,4 @@
-"""The command line. `subtitula --help` tells it all."""
+"""The command line. `hushcaps --help` tells it all."""
 
 import argparse
 import json
@@ -14,7 +14,7 @@ from . import __version__, audio, config, models
 
 def _parser(saved):
     p = argparse.ArgumentParser(
-        prog="subtitula",
+        prog="hushcaps",
         description="Live subtitles of whatever your computer is playing. "
         "Everything happens on this computer: the sound is not sent or stored.",
     )
@@ -115,7 +115,7 @@ def _ready_to_translate(lang, progress):
     from .youtube import system_language
 
     if not available():
-        print("subtitula: --translate needs ctranslate2, see the README", file=sys.stderr)
+        print("hushcaps: --translate needs ctranslate2, see the README", file=sys.stderr)
         return False
     to = (lang or system_language()).split("-")[0]
     try:
@@ -123,7 +123,7 @@ def _ready_to_translate(lang, progress):
             if pair[1] == to:
                 models.translation(pair, progress)
     except (OSError, RuntimeError) as e:
-        print(f"subtitula: no translation: {e}", file=sys.stderr)
+        print(f"hushcaps: no translation: {e}", file=sys.stderr)
         return False
     return True
 
@@ -137,7 +137,7 @@ def _windows():
         from .window import run as simple
 
         def run(rest, settings=False):
-            print(f"subtitula: the settings and the styles need PySide6, see the README ({missing})",
+            print(f"hushcaps: the settings and the styles need PySide6, see the README ({missing})",
                   file=sys.stderr)  # fmt: skip
             return 1 if settings else simple(rest)
 
@@ -226,6 +226,6 @@ def main(argv=None):
         if out and args.json:
             out.tell(error=str(e))
         else:
-            print(f"subtitula: {e}", file=sys.stderr)
+            print(f"hushcaps: {e}", file=sys.stderr)
         return 1
     return 0

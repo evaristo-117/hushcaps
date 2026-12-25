@@ -1,6 +1,6 @@
 """The windows: the subtitles over everything, their settings and a tray icon.
 
-It needs PySide6. The listening runs apart, as `subtitula --json`; here its
+It needs PySide6. The listening runs apart, as `hushcaps --json`; here its
 lines are only handed to qml/Captions.qml.
 """
 
@@ -151,7 +151,7 @@ class App(QObject):
         process.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedErrorChannel)
         process.readyReadStandardOutput.connect(lambda: self._read(process))
         process.finished.connect(lambda *_: self._ended(process))
-        process.start(sys.executable, ["-m", "subtitula", "--json", *self.args])
+        process.start(sys.executable, ["-m", "hushcaps", "--json", *self.args])
 
     def stop(self):
         self._on = False
@@ -198,12 +198,12 @@ class App(QObject):
                 text = "Transcript saved" if event["saved"] else "Nothing to save yet"
                 self.told.emit(self.say(text))
             elif "error" in event:
-                print("subtitula:", event["error"], file=sys.stderr)
+                print("hushcaps:", event["error"], file=sys.stderr)
 
     # ── transcripts ──
     def folder(self):
         places = QStandardPaths.StandardLocation
-        return Path(QStandardPaths.writableLocation(places.DocumentsLocation)) / "subtitula"
+        return Path(QStandardPaths.writableLocation(places.DocumentsLocation)) / "hushcaps"
 
     @Slot()
     def save(self):
@@ -280,19 +280,19 @@ def _tray(app):
 
 def add_to_menu():
     """An entry in the applications menu of Linux, which opens the settings."""
-    qt = QApplication.instance() or QApplication(["subtitula"])
+    qt = QApplication.instance() or QApplication(["hushcaps"])
     base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
-    picture = base / "icons/hicolor/64x64/apps/subtitula.png"
-    entry = base / "applications/subtitula.desktop"
+    picture = base / "icons/hicolor/64x64/apps/hushcaps.png"
+    entry = base / "applications/hushcaps.desktop"
     for path in (picture, entry):
         path.parent.mkdir(parents=True, exist_ok=True)
     icon().pixmap(64, 64).save(str(picture))
-    program = shutil.which("subtitula") or sys.argv[0]
+    program = shutil.which("hushcaps") or sys.argv[0]
     entry.write_text(
-        "[Desktop Entry]\nType=Application\nName=subtitula\n"
+        "[Desktop Entry]\nType=Application\nName=hushcaps\n"
         "Comment=Live subtitles of what the computer is playing\n"
         "Comment[es]=Subtítulos en vivo de lo que suena en el equipo\n"
-        f'Exec="{program}" --settings\nIcon=subtitula\n'
+        f'Exec="{program}" --settings\nIcon=hushcaps\n'
         "Categories=AudioVideo;Accessibility;\nTerminal=false\n",
         encoding="utf-8",
     )
@@ -304,7 +304,7 @@ def add_to_menu():
 def _name():
     # One for each person and settings file
     who = os.environ.get("USER") or os.environ.get("USERNAME") or ""
-    return f"subtitula-{who}-{abs(hash_(str(config.path())))}"
+    return f"hushcaps-{who}-{abs(hash_(str(config.path())))}"
 
 
 def hash_(text):
@@ -336,10 +336,10 @@ def load(app):
 
 
 def run(args, settings=False):
-    qt = QApplication.instance() or QApplication(["subtitula"])
-    qt.setApplicationName("subtitula")
-    qt.setApplicationDisplayName("subtitula")
-    qt.setDesktopFileName("subtitula")
+    qt = QApplication.instance() or QApplication(["hushcaps"])
+    qt.setApplicationName("hushcaps")
+    qt.setApplicationDisplayName("hushcaps")
+    qt.setDesktopFileName("hushcaps")
     qt.setQuitOnLastWindowClosed(False)
     qt.setWindowIcon(icon())
 
@@ -360,7 +360,7 @@ def run(args, settings=False):
     tray = None
     if QSystemTrayIcon.isSystemTrayAvailable():
         tray = _tray(app)
-        app.told.connect(lambda text: tray.showMessage("subtitula", text, tray.icon(), 4000))
+        app.told.connect(lambda text: tray.showMessage("hushcaps", text, tray.icon(), 4000))
     # Without an icon to click, the settings are the only way in
     if settings or not tray:
         app.settingsAsked.emit()

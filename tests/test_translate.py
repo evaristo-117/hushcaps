@@ -1,7 +1,7 @@
 import pytest
 
-from subtitula import models
-from subtitula.translate import Translator, available, is_note, sentences, spread
+from hushcaps import models
+from hushcaps.translate import Translator, available, is_note, sentences, spread
 
 
 def timed(text, step=0.5):

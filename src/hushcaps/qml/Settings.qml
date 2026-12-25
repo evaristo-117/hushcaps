@@ -9,7 +9,7 @@ Window {
     readonly property var values: app.values
     function t(text) { return app.tr_(text); }
 
-    title: "subtitula · " + t("Settings")
+    title: "hushcaps · " + t("Settings")
     width: 680; height: 760
     minimumWidth: 520; minimumHeight: 420
     color: "#121217"

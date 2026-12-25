@@ -16,7 +16,7 @@ jobs:
         python: ["3.10", "3.14"]
     runs-on: ${{ matrix.os }}
     env:
-      SUBTITULA_HOME: ${{ github.workspace }}/.models
+      HUSHCAPS_HOME: ${{ github.workspace }}/.models
       PYTHONUTF8: "1"
       QT_QPA_PLATFORM: offscreen
     steps:

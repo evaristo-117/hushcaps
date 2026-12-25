@@ -1,4 +1,4 @@
-// The windows of `subtitula --window`: the subtitles over everything and the
+// The windows of `hushcaps --window`: the subtitles over everything and the
 // settings. `app` is the App of app.py.
 import QtQuick
 import QtQuick.Window
@@ -37,7 +37,7 @@ QtObject {
         flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowTransparentForInput
             | Qt.WindowDoesNotAcceptFocus | (Qt.platform.os === "osx" ? 0 : Qt.Tool)
         color: "transparent"
-        title: "subtitula"
+        title: "hushcaps"
         width: Screen.width
         height: Math.min(Screen.height, values.margin + 300)
         x: Screen.virtualX

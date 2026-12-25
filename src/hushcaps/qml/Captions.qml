@@ -1,5 +1,5 @@
 // The subtitles, drawn. Plain Qt Quick, for anything that can show it: give it
-// the events of `subtitula --json` through line() and it does the rest.
+// the events of `hushcaps --json` through line() and it does the rest.
 import QtQuick
 import QtQuick.Effects
 import "Tones.js" as Tones

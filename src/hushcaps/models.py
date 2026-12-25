@@ -55,16 +55,16 @@ FILES = ("tokens.txt", "encoder.onnx", "decoder.onnx", "joiner.onnx")
 
 
 def home():
-    """Where the models live. SUBTITULA_HOME overrides it."""
-    if os.environ.get("SUBTITULA_HOME"):
-        return Path(os.environ["SUBTITULA_HOME"])
+    """Where the models live. HUSHCAPS_HOME overrides it."""
+    if os.environ.get("HUSHCAPS_HOME"):
+        return Path(os.environ["HUSHCAPS_HOME"])
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local"
     elif sys.platform == "darwin":
         base = Path.home() / "Library/Application Support"
     else:
         base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
-    return Path(base) / "subtitula"
+    return Path(base) / "hushcaps"
 
 
 def _download(url, path, sha256, progress):

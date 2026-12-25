@@ -3,7 +3,7 @@ import wave
 import numpy as np
 import pytest
 
-from subtitula import audio
+from hushcaps import audio
 
 
 def test_file_of_any_rate_in_stereo(tmp_path):

@@ -3,7 +3,7 @@
 The browser tells the system which video is playing and where it is (MPRIS, read
 with playerctl). With that, the captions are fetched once per video, and there is
 nothing to transcribe. This is the only part that uses the internet while
-subtitula runs, and all it sends is the id of the video and the language wanted.
+hushcaps runs, and all it sends is the id of the video and the language wanted.
 """
 
 import json
@@ -215,7 +215,7 @@ class Captions:
                     return
             except Exception as e:  # yt-dlp may fail in many ways; the sound is still there
                 why = str(e)[:200]
-        print(f"subtitula: no YouTube captions for {video}: {why}", file=sys.stderr)
+        print(f"hushcaps: no YouTube captions for {video}: {why}", file=sys.stderr)
 
     def _translate(self, video, groups, seconds, source):
         """Sentence by sentence, first those about to be said."""

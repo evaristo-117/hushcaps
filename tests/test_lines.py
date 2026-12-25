@@ -1,4 +1,4 @@
-from subtitula.lines import line_end, most
+from hushcaps.lines import line_end, most
 
 
 def cut(text, last=False):

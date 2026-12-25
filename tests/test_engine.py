@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from subtitula import models
-from subtitula.engine import RATE, Engine
+from hushcaps import models
+from hushcaps.engine import RATE, Engine
 
 VOICE = Path(__file__).with_name("es.wav")
 
@@ -21,7 +21,7 @@ def folder():
 
 def test_voice(folder):
     done = subprocess.run(
-        [sys.executable, "-m", "subtitula", "--json", "--file", str(VOICE)],
+        [sys.executable, "-m", "hushcaps", "--json", "--file", str(VOICE)],
         capture_output=True, encoding="utf-8", timeout=120, stdin=subprocess.DEVNULL,
     )  # fmt: skip
     assert done.returncode == 0, done.stderr
@@ -43,7 +43,7 @@ def test_silence_and_a_tone_say_nothing(folder):
 
 
 def test_wakes_up_after_a_long_silence(folder):
-    from subtitula.audio import from_file
+    from hushcaps.audio import from_file
 
     engine = Engine(folder)
     for _ in range(200):

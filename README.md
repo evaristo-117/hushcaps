@@ -1,4 +1,4 @@
-# subtitula
+# hushcaps
 
 Subtítulos en vivo de **lo que esté sonando en tu computadora**: un vídeo, una llamada, un directo. Para leer cuando no puedes escuchar.
 
@@ -10,9 +10,11 @@ Subtítulos en vivo de **lo que esté sonando en tu computadora**: un vídeo, un
 
 ## Instalar
 
-Hace falta Python 3.10 o más nuevo. Con [uv](https://docs.astral.sh/uv/) o con [pipx](https://pipx.pypa.io/), desde la carpeta del proyecto:
+Hace falta Python 3.10 o más nuevo. Con [uv](https://docs.astral.sh/uv/) o con [pipx](https://pipx.pypa.io/), descarga el proyecto e instálalo desde su carpeta:
 
 ```sh
+git clone https://github.com/evaristo-117/hushcaps
+cd hushcaps
 uv tool install .     # o bien: pipx install .
 ```
 
@@ -21,16 +23,16 @@ La primera vez descarga el modelo de voz (118 MB el español, 55 MB los demás).
 ## Usar
 
 ```sh
-subtitula                      # en la terminal
-subtitula --window             # encima de todo, con icono en la bandeja
-subtitula --settings           # la ventana de ajustes
-subtitula --lang en            # es, en, fr o de
-subtitula --save charla.txt    # además lo guarda en un archivo
-subtitula --letters 30         # líneas más cortas, que salen antes
-subtitula --file audio.wav     # transcribe un WAV
-subtitula --mic                # escucha el micrófono
-subtitula --youtube            # usa los subtítulos de YouTube si los hay (se conecta)
-subtitula --youtube --translate  # y los traduce en tu equipo si no están en tu idioma
+hushcaps                      # en la terminal
+hushcaps --window             # encima de todo, con icono en la bandeja
+hushcaps --settings           # la ventana de ajustes
+hushcaps --lang en            # es, en, fr o de
+hushcaps --save charla.txt    # además lo guarda en un archivo
+hushcaps --letters 30         # líneas más cortas, que salen antes
+hushcaps --file audio.wav     # transcribe un WAV
+hushcaps --mic                # escucha el micrófono
+hushcaps --youtube            # usa los subtítulos de YouTube si los hay (se conecta)
+hushcaps --youtube --translate  # y los traduce en tu equipo si no están en tu idioma
 ```
 
 El modelo español también se defiende con el inglés, así que sirve para vídeos que mezclan los dos.
@@ -64,7 +66,7 @@ Como en cualquier conexión, esos sitios ven tu dirección IP.
 Muchos vídeos de YouTube ya traen subtítulos. Con `--youtube` se muestran esos a su tiempo, sin el retraso de transcribir y aunque el reproductor esté en silencio. Si el vídeo no tiene, o suena otra cosa, transcribe como siempre.
 
 - Solo en Linux. Necesita [`playerctl`](https://github.com/altdesktop/playerctl) y un navegador que informe de la dirección del vídeo; probado con Firefox.
-- Se instala con `uv tool install '.[youtube]'`, que añade [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube cambia a menudo: si deja de funcionar, prueba `uv tool upgrade subtitula`.
+- Se instala con `uv tool install '.[youtube]'`, que añade [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube cambia a menudo: si deja de funcionar, prueba `uv tool upgrade hushcaps`.
 - Salen en el idioma de tu sistema (`LANG`): los escritos por alguien, los automáticos o, si no hay, traducidos por YouTube, que a menudo rechaza esas traducciones. Si nada de eso está disponible, en el idioma del vídeo. `--lang` no influye.
 - Si el vídeo se queda cargando, los subtítulos pueden adelantarse hasta que siga.
 
@@ -79,11 +81,11 @@ Con `--translate`, si no hay subtítulos en tu idioma se traducen aquí mismo, s
 
 ## La ventana
 
-`subtitula --window` pone los subtítulos encima de todo, sin estorbar a los clics, y un icono junto al reloj para encenderlos, cambiar de estilo o abrir los ajustes. Con `--settings` se abren los ajustes directamente. Hay cuatro estilos: Letra, Cine, Isla e IA.
+`hushcaps --window` pone los subtítulos encima de todo, sin estorbar a los clics, y un icono junto al reloj para encenderlos, cambiar de estilo o abrir los ajustes. Con `--settings` se abren los ajustes directamente. Hay cuatro estilos: Letra, Cine, Isla e IA.
 
 - Se instala con `uv tool install '.[window]'` (en Linux, por ejemplo, `'.[window,youtube,translate]'` para tenerlo todo). Añade PySide6, unos 80 MB de descarga y 250 en disco.
 - Sin PySide6, `--window` abre una ventana mucho más sencilla.
-- **Linux:** `subtitula --add-to-menu` lo añade al menú de aplicaciones. Hace falta en GNOME, que no muestra iconos junto al reloj sin una extensión. En Wayland usa el modo X11, porque Wayland no deja que una ventana elija su sitio ni se quede encima.
+- **Linux:** `hushcaps --add-to-menu` lo añade al menú de aplicaciones. Hace falta en GNOME, que no muestra iconos junto al reloj sin una extensión. En Wayland usa el modo X11, porque Wayland no deja que una ventana elija su sitio ni se quede encima.
 - En Debian y Ubuntu puede faltar un paquete: `sudo apt install libxcb-cursor0`.
 
 ## Dónde funciona
@@ -94,12 +96,12 @@ Con `--translate`, si no hay subtítulos en tu idioma se traducen aquí mismo, s
 | Windows 10 y 11 | Sí | Nada más | **Sin probar en un equipo real** |
 | macOS | Con un dispositivo virtual | [BlackHole](https://github.com/ExistentialAudio/BlackHole) | **Sin probar en un equipo real** |
 
-**macOS** no deja grabar su propia salida. Instala BlackHole (`brew install blackhole-2ch`), crea en *Configuración de Audio MIDI* un dispositivo de salida múltiple con tus altavoces y BlackHole, y elígelo como salida. `subtitula` encuentra BlackHole solo.
+**macOS** no deja grabar su propia salida. Instala BlackHole (`brew install blackhole-2ch`), crea en *Configuración de Audio MIDI* un dispositivo de salida múltiple con tus altavoces y BlackHole, y elígelo como salida. `hushcaps` encuentra BlackHole solo.
 
 **Con cualquier otro sistema o fuente** puedes pasarle el sonido tú:
 
 ```sh
-ffmpeg -i video.mp4 -f s16le -ac 1 -ar 16000 - | subtitula --stdin
+ffmpeg -i video.mp4 -f s16le -ac 1 -ar 16000 - | hushcaps --stdin
 ```
 
 La ventana sencilla usa tkinter, que en algunos Linux va aparte (`python3-tk`, `tk`).
@@ -110,9 +112,9 @@ Se guardan en un solo archivo, que comparten el programa y cualquier interfaz qu
 
 | Sistema | Archivo |
 |---|---|
-| Linux | `~/.config/subtitula/config.json` |
-| Windows | `%APPDATA%\subtitula\config.json` |
-| macOS | `~/Library/Application Support/subtitula/config.json` |
+| Linux | `~/.config/hushcaps/config.json` |
+| Windows | `%APPDATA%\hushcaps\config.json` |
+| macOS | `~/Library/Application Support/hushcaps/config.json` |
 
 | Ajuste | Valores | De serie |
 |---|---|---|
@@ -131,7 +133,7 @@ Los cinco últimos son para `--window` y para otras interfaces que usen los mism
 
 ## Usarlo desde otro programa
 
-`subtitula --json` escribe un objeto por línea y acepta órdenes por la entrada estándar:
+`hushcaps --json` escribe un objeto por línea y acepta órdenes por la entrada estándar:
 
 ```
 {"state": "downloading", "percent": 40}
@@ -147,7 +149,7 @@ Con los subtítulos de YouTube, cada línea trae además sus palabras, con los s
 {"line": "Hola a todos", "words": [[0.3, "Hola"], [0.6, "a"], [0.8, "todos"]], "next": "Hoy vamos a"}
 ```
 
-Los estilos animados están hechos en Qt Quick, sin depender de ningún escritorio. `subtitula --qml` dice dónde están: carga `Captions.qml` y pásale cada línea con `line()`.
+Los estilos animados están hechos en Qt Quick, sin depender de ningún escritorio. `hushcaps --qml` dice dónde están: carga `Captions.qml` y pásale cada línea con `line()`.
 
 | Orden | Respuesta |
 |---|---|

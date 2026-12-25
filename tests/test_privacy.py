@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-import subtitula
-from subtitula import models, privacy
+import hushcaps
+from hushcaps import models, privacy
 
-SOURCE = Path(subtitula.__file__).parent
+SOURCE = Path(hushcaps.__file__).parent
 VOICE = Path(__file__).with_name("es.wav")
 NETWORK = {"socket", "ssl", "http", "urllib", "urllib3", "requests", "httpx", "aiohttp",
            "ftplib", "smtplib", "websockets", "yt_dlp"}  # fmt: skip
@@ -37,7 +37,7 @@ def test_nothing_connects_while_transcribing():
             if event in ("socket.connect", "socket.getaddrinfo", "socket.sendto"):
                 print("NETWORK", event, args, file=sys.stderr, flush=True)
         sys.addaudithook(watch)
-        from subtitula.cli import main
+        from hushcaps.cli import main
         sys.exit(main(["--file", sys.argv[1]]))"""
     done = subprocess.run([sys.executable, "-c", code, str(VOICE)], capture_output=True,
                           encoding="utf-8", timeout=120)  # fmt: skip
@@ -59,7 +59,7 @@ def test_the_engine_has_no_way_to_send_telemetry():
 
 
 def test_the_switch_works():
-    code = "from subtitula.privacy import no_telemetry; no_telemetry(); print('off')"
+    code = "from hushcaps.privacy import no_telemetry; no_telemetry(); print('off')"
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert done.stdout.strip() == "off", done.stderr
 

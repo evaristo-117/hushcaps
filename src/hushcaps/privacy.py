@@ -3,7 +3,7 @@
 ONNX Runtime, the engine inside sherpa-onnx, has some of Microsoft's. In the
 version used here it is only in the Windows library, on by default. It is turned
 off here before the engine starts, so not even its first event comes out. If it
-cannot be turned off, subtitula does not start.
+cannot be turned off, hushcaps does not start.
 
 Newer versions can send it over the internet on every system: that is why
 pyproject.toml asks for one exact version. Before changing it, see PRIVACY.md.

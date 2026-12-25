@@ -66,7 +66,7 @@ def _command(mic, device):
     if shutil.which("parec"):
         name = device or ("@DEFAULT_SOURCE@" if mic else "@DEFAULT_MONITOR@")
         return ["parec", "-d", name, f"--rate={RATE}", "--channels=1", "--format=s16le",
-                "--latency-msec=60", "--client-name=subtitula"]  # fmt: skip
+                "--latency-msec=60", "--client-name=hushcaps"]  # fmt: skip
     if shutil.which("pw-record"):
         command = ["pw-record", f"--rate={RATE}", "--channels=1", "--format=s16"]
         if "--raw" in _run(["pw-record", "--help"]):  # new ones add a file header without it

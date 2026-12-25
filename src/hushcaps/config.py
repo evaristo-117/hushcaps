@@ -25,15 +25,15 @@ SETTINGS = {
 
 
 def path():
-    if os.environ.get("SUBTITULA_CONFIG"):
-        return Path(os.environ["SUBTITULA_CONFIG"])
+    if os.environ.get("HUSHCAPS_CONFIG"):
+        return Path(os.environ["HUSHCAPS_CONFIG"])
     if sys.platform == "win32":
         base = os.environ.get("APPDATA") or Path.home() / "AppData/Roaming"
     elif sys.platform == "darwin":
         base = Path.home() / "Library/Application Support"
     else:
         base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return Path(base) / "subtitula" / "config.json"
+    return Path(base) / "hushcaps" / "config.json"
 
 
 def load():
@@ -42,7 +42,7 @@ def load():
     except FileNotFoundError:
         saved = {}
     except (OSError, ValueError) as e:
-        print(f"subtitula: {path()} cannot be read: {e}", file=sys.stderr)
+        print(f"hushcaps: {path()} cannot be read: {e}", file=sys.stderr)
         saved = {}
     if not isinstance(saved, dict):
         saved = {}
@@ -50,7 +50,7 @@ def load():
     for name, (default, good) in SETTINGS.items():
         value = saved.get(name, default)
         if not good(value):
-            print(f"subtitula: {path()}: {name} cannot be {value!r}", file=sys.stderr)
+            print(f"hushcaps: {path()}: {name} cannot be {value!r}", file=sys.stderr)
             value = default
         values[name] = value
     return values

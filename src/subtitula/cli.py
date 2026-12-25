@@ -9,30 +9,23 @@ import threading
 import time
 from pathlib import Path
 
-from . import __version__, audio, models
-from .lines import ENOUGH
+from . import __version__, audio, config, models
 
 
-def _parser():
+def _parser(saved):
     p = argparse.ArgumentParser(
         prog="subtitula",
         description="Live subtitles of whatever your computer is playing. "
         "Everything happens on this computer: the sound is not sent or stored.",
     )
     p.add_argument("--version", action="version", version=__version__)
-    p.add_argument("-l", "--lang", choices=sorted(models.SHA256), default="es",
-                   help="language of the voice (default: es, which also copes with English)")  # fmt: skip
+    p.add_argument("-l", "--lang", choices=sorted(models.SHA256), default=saved["lang"],
+                   help="language of the voice (es if not told, which also copes with English)")  # fmt: skip
     p.add_argument("-s", "--save", metavar="FILE", help="also add the text to this file")
     p.add_argument("--threads", type=int, default=1, metavar="N",
                    help="processor threads; more is only needed on very slow machines")  # fmt: skip
-    p.add_argument(
-        "--letters",
-        type=int,
-        default=ENOUGH,
-        metavar="N",
-        choices=range(20, 101),
-        help=f"length of a line, 20 to 100 (default: {ENOUGH}); shorter ones come out sooner",
-    )
+    p.add_argument("--letters", type=int, choices=range(20, 101), metavar="N", default=saved["letters"],
+                   help="length of a line, 20 to 100 (default: 44); shorter ones come out sooner")  # fmt: skip
     show = p.add_argument_group("how to show it").add_mutually_exclusive_group()
     show.add_argument("-w", "--window", action="store_true", help="in a floating window")
     show.add_argument("--json", action="store_true", help="JSON lines, for other programs")
@@ -42,12 +35,13 @@ def _parser():
     src.add_argument("--file", metavar="WAV", help="a 16-bit WAV file")
     src.add_argument("--stdin", action="store_true", help="raw s16le mono samples at 16 kHz")
     p.add_argument("--realtime", action="store_true", help="play --file at its own pace")
-    p.add_argument(
-        "--youtube",
-        action="store_true",
-        help="use the captions of the YouTube video that is playing, if it has them. "
-        "Asks YouTube for them: it is the only option that uses the internet",
-    )
+    p.add_argument("--youtube", action=argparse.BooleanOptionalAction,
+                   help="use the captions of the YouTube video that is playing, if it has them. "
+                   "Asks YouTube for them: it is the only option that uses the internet")  # fmt: skip
+    p.add_argument("--captions-lang", metavar="LANG", default=saved["captions_lang"],
+                   help="language of those captions, as in es or pt-BR (default: the system's)")  # fmt: skip
+    p.add_argument("--qml", action="store_true",
+                   help="tell the folder of the Qt Quick files that draw the lines, and exit")  # fmt: skip
     p.add_argument("--list-devices", action="store_true", help="and exit")
     p.add_argument("--download", action="store_true", help="only download the model")
     return p
@@ -66,12 +60,12 @@ class Output:
         if self.json:
             print(json.dumps(event, ensure_ascii=False), flush=True)
 
-    def line(self, text):
+    def line(self, text, **more):
         self.said.append(time.strftime("[%H:%M:%S] ") + text)
         if self.file:
             print(self.said[-1], file=self.file, flush=True)
         if self.json:
-            self.tell(line=text)
+            self.tell(line=text, **more)
         else:
             print(text, flush=True)
 
@@ -113,10 +107,16 @@ def _source(args):
 
 
 def main(argv=None):
-    parser = _parser()
+    saved = config.load()
+    parser = _parser(saved)
     args = parser.parse_args(argv)
     if args.youtube and (args.file or args.stdin or args.mic):
         parser.error("--youtube only goes with what the computer is playing")
+    if args.youtube is None:
+        args.youtube = saved["youtube"] and not (args.file or args.stdin or args.mic)
+    if args.qml:
+        print(Path(__file__).with_name("qml"))
+        return 0
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")  # Windows terminals
@@ -141,7 +141,7 @@ def main(argv=None):
         if args.youtube:
             from .youtube import Captions
 
-            captions = Captions(args.letters)
+            captions = Captions(args.letters, lang=args.captions_lang)
         engine = Engine(folder, args.threads, args.letters)
         out.tell(state="listening")
         if args.json and not args.stdin:
@@ -155,8 +155,8 @@ def main(argv=None):
                 engine.forget()
                 out.tell(source="youtube" if reading else "sound")
             if reading:
-                for text in captions.due():
-                    out.line(text)
+                for text, more in captions.due():
+                    out.line(text, **more)
                 continue
             for text in engine.feed(block, rate):
                 out.line(text)

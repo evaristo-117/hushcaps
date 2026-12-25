@@ -70,7 +70,7 @@ def pick(info, wanted):
 
 
 def to_lines(data, letters=ENOUGH):
-    """YouTube's json3 into [(second, line)]."""
+    """YouTube's json3 into lines, each a list of (second, word)."""
     groups, running = [], None
     for event in data.get("events", []):
         start = event.get("tStartMs", 0) / 1000
@@ -95,12 +95,12 @@ def to_lines(data, letters=ENOUGH):
     for group in groups:
         while group:
             n = line_end([w for _, w in group], len(group), True, letters)
-            lines.append((group[0][0], " ".join(w for _, w in group[:n])))
+            lines.append(group[:n])
             group = group[n:]
     return sorted(lines, key=lambda x: x[0])
 
 
-def fetch(video):
+def fetch(video, lang):
     """(lines, seconds the video lasts), or None if it has no captions."""
     import yt_dlp
 
@@ -119,7 +119,7 @@ def fetch(video):
     }
     with yt_dlp.YoutubeDL(options) as ydl:
         info = ydl.extract_info("https://www.youtube.com/watch?v=" + video, download=False)
-        urls = [] if info.get("is_live") else pick(info, system_language())
+        urls = [] if info.get("is_live") else pick(info, lang)
         for n, url in enumerate(urls, 1):
             try:
                 data = json.loads(ydl.urlopen(url).read())
@@ -155,7 +155,8 @@ class Clock:
 
 
 class Captions:
-    def __init__(self, letters=ENOUGH, player=None):
+    def __init__(self, letters=ENOUGH, player=None, lang=""):
+        self.lang = lang or system_language()
         for name, there in (("playerctl", shutil.which("playerctl")), ("yt-dlp", _has_yt_dlp())):
             if not there:
                 raise RuntimeError(f"--youtube needs {name}, see the README")
@@ -185,7 +186,7 @@ class Captions:
         for wait in RETRY:
             time.sleep(wait)
             try:
-                got = fetch(video)
+                got = fetch(video, self.lang)
                 if got:
                     self.known[video] = to_lines(got[0], self.letters), got[1]
                     return
@@ -220,22 +221,34 @@ class Captions:
         return self.current is not None
 
     def due(self):
-        """The lines whose time has come since the last call."""
+        """The lines whose time has come since the last call, as events: the line,
+        its words with the seconds left for each, and the line after it."""
         current = self.current
         if not current:
             return []
         video, clock = current
-        now = clock.now(time.monotonic()) + EARLY
+        position = clock.now(time.monotonic())
+        now = position + EARLY
         lines = self.known[video][0]
         before = self.shown[1] if self.shown and self.shown[0] == video else None
         if before is None or not -1.5 < now - before < 3:
             # Just arrived, or jumped: only the line being said
             self.shown = (video, now)
-            return [text for at, text in lines if now - 4 < at <= now][-1:]
+            said = [i for i, x in enumerate(lines) if now - 4 < x[0][0] <= now][-1:]
+            return [self._event(lines, i, position) for i in said]
         if now <= before:
             return []
         self.shown = (video, now)
-        return [text for at, text in lines if before < at <= now]
+        said = [i for i, x in enumerate(lines) if before < x[0][0] <= now]
+        return [self._event(lines, i, position) for i in said]
+
+    @staticmethod
+    def _event(lines, i, position):
+        words = lines[i]
+        event = {"words": [[round(at - position, 2), word] for at, word in words]}
+        if i + 1 < len(lines) and lines[i + 1][0][0] - words[-1][0] < 6:
+            event["next"] = " ".join(word for _, word in lines[i + 1])
+        return " ".join(word for _, word in words), event
 
 
 def _has_yt_dlp():

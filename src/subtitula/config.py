@@ -1,0 +1,55 @@
+"""The settings, in one file that every window that shows or edits them shares.
+
+A wrong value is ignored, never a reason not to start.
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+LANGS = ("de", "en", "es", "fr")
+# name -> (what it is if nobody said, what is accepted)
+SETTINGS = {
+    "lang": ("es", lambda v: v in LANGS),
+    "letters": (44, lambda v: type(v) is int and 20 <= v <= 100),
+    "youtube": (False, lambda v: type(v) is bool),
+    "captions_lang": ("", lambda v: isinstance(v, str)),
+    "look": ("lyrics", lambda v: v in ("lyrics", "cinema", "island", "ai")),
+    "glow": ("follow", lambda v: v in ("follow", "dawn", "arrive", "outline")),
+    "size": (1.0, lambda v: type(v) in (int, float) and 0.6 <= v <= 1.6),
+    "position": ("bottom", lambda v: v in ("bottom", "top")),
+    "margin": (56, lambda v: type(v) is int and 0 <= v <= 600),
+}
+
+
+def path():
+    if os.environ.get("SUBTITULA_CONFIG"):
+        return Path(os.environ["SUBTITULA_CONFIG"])
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or Path.home() / "AppData/Roaming"
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library/Application Support"
+    else:
+        base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
+    return Path(base) / "subtitula" / "config.json"
+
+
+def load():
+    try:
+        saved = json.loads(path().read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        saved = {}
+    except (OSError, ValueError) as e:
+        print(f"subtitula: {path()} cannot be read: {e}", file=sys.stderr)
+        saved = {}
+    if not isinstance(saved, dict):
+        saved = {}
+    values = {}
+    for name, (default, good) in SETTINGS.items():
+        value = saved.get(name, default)
+        if not good(value):
+            print(f"subtitula: {path()}: {name} cannot be {value!r}", file=sys.stderr)
+            value = default
+        values[name] = value
+    return values

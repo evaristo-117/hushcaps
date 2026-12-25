@@ -83,6 +83,30 @@ ffmpeg -i video.mp4 -f s16le -ac 1 -ar 16000 - | subtitula --stdin
 
 La ventana usa tkinter, que en algunos Linux va aparte (`python3-tk`, `tk`). En Wayland, que se quede por encima de las demás depende del escritorio.
 
+## Ajustes
+
+Se guardan en un solo archivo, que comparten el programa y cualquier interfaz que lo use. Lo que escribas al arrancar (`--lang en`) manda sobre el archivo.
+
+| Sistema | Archivo |
+|---|---|
+| Linux | `~/.config/subtitula/config.json` |
+| Windows | `%APPDATA%\subtitula\config.json` |
+| macOS | `~/Library/Application Support/subtitula/config.json` |
+
+| Ajuste | Valores | De serie |
+|---|---|---|
+| `lang` | `es`, `en`, `fr`, `de` | `es` |
+| `letters` | de 20 a 100 | `44` |
+| `youtube` | `true`, `false` | `false` |
+| `captions_lang` | `es`, `pt-BR`…, o vacío para el del sistema | vacío |
+| `look` | `lyrics`, `cinema`, `island`, `ai` | `lyrics` |
+| `glow`, la luz de `ai` | `follow`, `dawn`, `arrive`, `outline` | `follow` |
+| `size` | de 0.6 a 1.6 | `1` |
+| `position` | `bottom`, `top` | `bottom` |
+| `margin` | píxeles hasta el borde | `56` |
+
+Los cinco últimos son para interfaces que usen los dibujos de Qt Quick (abajo). La ventana de `--window` todavía es más sencilla y no los aplica.
+
 ## Usarlo desde otro programa
 
 `subtitula --json` escribe un objeto por línea y acepta órdenes por la entrada estándar:
@@ -94,6 +118,14 @@ La ventana usa tkinter, que en algunos Linux va aparte (`python3-tk`, `tk`). En 
 {"source": "youtube"}
 {"error": "..."}
 ```
+
+Con los subtítulos de YouTube, cada línea trae además sus palabras, con los segundos que faltan para cada una, y la línea siguiente:
+
+```
+{"line": "Hola a todos", "words": [[0.3, "Hola"], [0.6, "a"], [0.8, "todos"]], "next": "Hoy vamos a"}
+```
+
+Los estilos animados están hechos en Qt Quick, sin depender de ningún escritorio. `subtitula --qml` dice dónde están: carga `Captions.qml` y pásale cada línea con `line()`.
 
 | Orden | Respuesta |
 |---|---|
@@ -121,6 +153,8 @@ uv venv && uv pip install -e '.[dev]'
 | `audio.py` | De dónde sale el sonido en cada sistema |
 | `privacy.py` | Apaga la telemetría del motor |
 | `models.py` | Descarga y comprueba los modelos |
+| `config.py` | Los ajustes |
+| `qml/` | Los estilos animados |
 | `youtube.py` | Los subtítulos de YouTube, con `--youtube` |
 | `cli.py`, `window.py` | La terminal, el JSON y la ventana |
 

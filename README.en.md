@@ -82,9 +82,29 @@ ffmpeg -i video.mp4 -f s16le -ac 1 -ar 16000 - | subtitula --stdin
 
 The window uses tkinter, a separate package on some Linux systems (`python3-tk`, `tk`). On Wayland, whether it stays on top is up to the desktop.
 
+## Settings
+
+They live in one file, shared by the program and any interface that uses it: `~/.config/subtitula/config.json` on Linux, `%APPDATA%\subtitula\config.json` on Windows and `~/Library/Application Support/subtitula/config.json` on macOS. What you type on the command line (`--lang en`) wins over it.
+
+| Setting | Values | Default |
+|---|---|---|
+| `lang` | `es`, `en`, `fr`, `de` | `es` |
+| `letters` | 20 to 100 | `44` |
+| `youtube` | `true`, `false` | `false` |
+| `captions_lang` | `es`, `pt-BR`…, or empty for the system's | empty |
+| `look` | `lyrics`, `cinema`, `island`, `ai` | `lyrics` |
+| `glow`, the light of `ai` | `follow`, `dawn`, `arrive`, `outline` | `follow` |
+| `size` | 0.6 to 1.6 | `1` |
+| `position` | `bottom`, `top` | `bottom` |
+| `margin` | pixels to the edge | `56` |
+
+The last five are for interfaces that use the Qt Quick drawings (below). The window of `--window` is still simpler and does not apply them.
+
 ## From another program
 
 `subtitula --json` writes one object per line (`state`, `line`, `source`, `error`) and takes orders on standard input: `save PATH`, answered with `{"saved": "PATH"}` (`null` if nothing has been said yet), and `quit`.
+
+With YouTube captions every line also brings its `words`, as `[seconds left, word]`, and the `next` line. The animated styles are plain Qt Quick: `subtitula --qml` tells where they are. Load `Captions.qml` and hand it every line with `line()`.
 
 ## Limits
 

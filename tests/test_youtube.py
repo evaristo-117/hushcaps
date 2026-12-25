@@ -13,6 +13,10 @@ def test_only_the_id_is_taken_from_the_address():
     assert not video_id("https://www.youtube.com/feed/history")
 
 
+def said(lines):
+    return [(x[0][0], " ".join(w for _, w in x)) for x in lines]
+
+
 def fmt(url):
     return [{"ext": "vtt", "url": "no"}, {"ext": "json3", "url": url}]
 
@@ -62,7 +66,7 @@ def test_automatic_captions():
             {"tStartMs": 6000, "segs": [{"utf8": "Otra"}, {"utf8": " cosa", "tOffsetMs": 200}]},
         ]
     }
-    lines = to_lines(data)
+    lines = said(to_lines(data))
     assert " ".join(t for _, t in lines) == "Hola a todos. Hoy vamos Otra cosa"
     assert lines[0][0] == 1.0
     assert lines[-1] == (6.0, "Otra cosa")
@@ -71,7 +75,7 @@ def test_automatic_captions():
 def test_written_captions_keep_their_lines():
     segs = [{"utf8": "Buenos días\na todos"}]
     data = {"events": [{"tStartMs": 2000, "dDurationMs": 2000, "segs": segs}]}
-    assert to_lines(data) == [(2.0, "Buenos días a todos")]
+    assert said(to_lines(data)) == [(2.0, "Buenos días a todos")]
 
 
 def test_clock_finds_the_fraction_from_whole_seconds():
@@ -87,11 +91,20 @@ def test_lines_come_once_and_a_jump_gives_only_the_current_one(monkeypatch):
     monkeypatch.setattr(youtube, "EARLY", 0)
     captions = Captions.__new__(Captions)
     captions.shown = None
-    captions.known = {ID: ([(1, "a"), (2, "b"), (3, "c"), (50, "d"), (51, "e")], 60)}
+    captions.known = {ID: ([[(1, "a")], [(2, "b")], [(3, "c")], [(50, "d")], [(51, "e")]], 60)}
     clock = Clock()
     captions.current = (ID, clock)
     clock.now = lambda _: clock.pos
-    said = []
+    given = []
     for clock.pos in (1.1, 1.5, 2.1, 1.9, 2.2, 3.1, 51.2, 51.4, 2.1):
-        said.append(captions.due())
-    assert said == [["a"], [], ["b"], [], [], ["c"], ["e"], [], ["b"]]
+        given.append([text for text, _ in captions.due()])
+    assert given == [["a"], [], ["b"], [], [], ["c"], ["e"], [], ["b"]]
+
+
+def test_a_line_brings_its_words_and_the_next_one():
+    lines = [[(10.0, "Hola"), (10.4, "a")], [(11.0, "todos")], [(30.0, "Lejos")]]
+    assert Captions._event(lines, 0, 9.7) == (
+        "Hola a",
+        {"words": [[0.3, "Hola"], [0.7, "a"]], "next": "todos"},
+    )
+    assert "next" not in Captions._event(lines, 1, 11.0)[1]

@@ -294,12 +294,13 @@ Item {
         property real text: 120
         property real spot: 0           // where the word being said is
         readonly property real lead: 68 * view.size
-        width: view.quiet ? height : text + lead + 36 * view.size
+        readonly property real open: text + lead + 36 * view.size
+        width: view.quiet ? height : open
         height: (view.quiet ? 56 : 72) * view.size
         Behavior on width { Glide {} }
         Behavior on height { Glide {} }
 
-        property real at: view.quiet ? 0.5 : Math.max(0.04, Math.min(0.96, (lead + spot) / width))
+        property real at: view.quiet ? 0.5 : Math.max(0.04, Math.min(0.96, (lead + spot) / open))
         Behavior on at { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
         readonly property color light: Tones.at(at)
         property real hit: 0            // up with every line, then away

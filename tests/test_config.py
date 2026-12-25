@@ -37,3 +37,26 @@ def test_the_drawings_come_with_the_program(capsys):
     assert cli.main(["--qml"]) == 0
     folder = Path(capsys.readouterr().out.strip())
     assert (folder / "Captions.qml").is_file()
+
+
+def test_insists_while_another_program_has_the_file(monkeypatch, tmp_path):
+    monkeypatch.setenv("HUSHCAPS_CONFIG", str(tmp_path / "config.json"))
+    refusals = {"replace": 3, "read_text": 3}
+
+    def busy(name):
+        real = getattr(Path, name)
+
+        def action(self, *args, **more):
+            if self.exists() and refusals[name]:
+                refusals[name] -= 1
+                raise PermissionError(13, "in use")
+            return real(self, *args, **more)
+
+        monkeypatch.setattr(Path, name, action)
+
+    busy("replace")
+    busy("read_text")
+    config.save({**config.load(), "look": "ai"})
+    refusals["read_text"] = 3
+    assert config.load()["look"] == "ai"
+    assert refusals == {"replace": 0, "read_text": 0}

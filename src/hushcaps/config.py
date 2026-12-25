@@ -6,6 +6,7 @@ A wrong value is ignored, never a reason not to start.
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 LANGS = ("de", "en", "es", "fr")
@@ -36,9 +37,19 @@ def path():
     return Path(base) / "hushcaps" / "config.json"
 
 
+def _insist(action):
+    """Windows refuses while anybody else, an antivirus even, has the file open."""
+    for wait in (0.01, 0.03, 0.06, 0.1, 0.2, 0.3):
+        try:
+            return action()
+        except PermissionError:
+            time.sleep(wait)
+    return action()
+
+
 def load():
     try:
-        saved = json.loads(path().read_text(encoding="utf-8"))
+        saved = json.loads(_insist(lambda: path().read_text(encoding="utf-8")))
     except FileNotFoundError:
         saved = {}
     except (OSError, ValueError) as e:
@@ -60,11 +71,11 @@ def save(values):
     """Writes them whole or not at all, and keeps what it does not know."""
     file = path()
     try:
-        saved = json.loads(file.read_text(encoding="utf-8"))
+        saved = json.loads(_insist(lambda: file.read_text(encoding="utf-8")))
     except (OSError, ValueError):
         saved = {}
     saved = {**(saved if isinstance(saved, dict) else {}), **values}
     file.parent.mkdir(parents=True, exist_ok=True)
     new = file.with_name(file.name + ".new")
     new.write_text(json.dumps(saved, indent=4, ensure_ascii=False) + "\n", encoding="utf-8")
-    new.replace(file)
+    _insist(lambda: new.replace(file))

@@ -28,6 +28,7 @@ subtitula --letters 30         # shorter lines, which come out sooner
 subtitula --file audio.wav     # transcribes a WAV
 subtitula --mic                # listens to the microphone
 subtitula --youtube            # uses the captions of YouTube if there are any (goes online)
+subtitula --youtube --translate  # and translates them on your computer if they are not in your language
 ```
 
 The Spanish model also copes with English, so it suits videos that mix both.
@@ -44,11 +45,12 @@ It has no need to: the speech model is on your disk and runs on your processor.
 | Steady delay | It does not depend on your connection or on a busy server. |
 | You can check | The code is open. Unplug the network and it goes on the same. |
 
-There are only two exceptions:
+There are only three exceptions:
 
 | When it connects | Where to | What it sends | How to avoid it |
 |---|---|---|---|
 | The first time with each language | GitHub, to download the model | Nothing of yours: it is a plain download | Copy the model folder from another computer |
+| The first time you use `--translate` | Hugging Face, to download the translator | Nothing of yours: it is a plain download | Do not use the option: it is off by default |
 | Only with `--youtube` | YouTube, to ask for the captions | Which video you are watching and your language. Never the sound | Do not use the option: it is off by default |
 
 As with any connection, those sites see your IP address.
@@ -63,6 +65,15 @@ With `--youtube`, videos that already have captions show those at their time, wi
 - Install it with `uv tool install '.[youtube]'`, which adds [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube changes often: if it stops working, try `uv tool upgrade subtitula`.
 - They come in the language of your system (`LANG`): written by somebody, automatic or, failing that, translated by YouTube, which often refuses to. If none of that is available, in the language of the video. `--lang` has no say.
 - If the video stalls while loading, the captions may run ahead until it goes on.
+
+### Translating them on your computer
+
+With `--translate`, if there are no captions in your language they are translated right here, and the text is sent to nobody. For now, between English and Spanish.
+
+- Install it with `uv tool install '.[youtube,translate]'`. The model is 80 MB, downloaded once for each direction.
+- It starts where the video is: the first sentences come out in half a second. A 14-minute talk took 11 s with two threads and up to 175 MB of memory (Ryzen 7 5800X).
+- It is rather literal and sometimes mixes up words with several meanings. The time of each translated word is approximate.
+- It only translates YouTube captions, not what is transcribed from the sound.
 
 ## Where it works
 
@@ -91,6 +102,7 @@ They live in one file, shared by the program and any interface that uses it: `~/
 | `lang` | `es`, `en`, `fr`, `de` | `es` |
 | `letters` | 20 to 100 | `44` |
 | `youtube` | `true`, `false` | `false` |
+| `translate` | `true`, `false` | `false` |
 | `captions_lang` | `es`, `pt-BR`…, or empty for the system's | empty |
 | `look` | `lyrics`, `cinema`, `island`, `ai` | `lyrics` |
 | `glow`, the light of `ai` | `follow`, `dawn`, `arrive`, `outline` | `follow` |
@@ -114,4 +126,4 @@ With YouTube captions every line also brings its `words`, as `[seconds left, wor
 
 ## Licences
 
-The code is [MIT](LICENSE). The models are not included: they are the community models of [Kroko ASR](https://huggingface.co/Banafo/Kroko-ASR), under CC-BY-SA, as published by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), which is also the engine. The recording in `tests/` is from [LibriVox](https://archive.org/details/fabulas_esopo_01_librivox), in the public domain.
+The code is [MIT](LICENSE). The models are not included: they are the community models of [Kroko ASR](https://huggingface.co/Banafo/Kroko-ASR), under CC-BY-SA, as published by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), which is also the engine. Those of translation are [OPUS-MT](https://github.com/Helsinki-NLP/Opus-MT), of the University of Helsinki (Apache 2.0), [converted](https://huggingface.co/manancode/opus-mt-en-es-ctranslate2-android) for [CTranslate2](https://github.com/OpenNMT/CTranslate2) (MIT). The recording in `tests/` is from [LibriVox](https://archive.org/details/fabulas_esopo_01_librivox), in the public domain.

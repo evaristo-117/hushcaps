@@ -1,5 +1,5 @@
 from subtitula import youtube
-from subtitula.youtube import Captions, Clock, pick, system_language, to_lines, video_id
+from subtitula.youtube import Captions, Clock, pick, system_language, to_groups, to_lines, video_id
 
 ID = "abcdefghi-_"
 
@@ -66,7 +66,7 @@ def test_automatic_captions():
             {"tStartMs": 6000, "segs": [{"utf8": "Otra"}, {"utf8": " cosa", "tOffsetMs": 200}]},
         ]
     }
-    lines = said(to_lines(data))
+    lines = said(to_lines(to_groups(data)))
     assert " ".join(t for _, t in lines) == "Hola a todos. Hoy vamos Otra cosa"
     assert lines[0][0] == 1.0
     assert lines[-1] == (6.0, "Otra cosa")
@@ -75,7 +75,7 @@ def test_automatic_captions():
 def test_written_captions_keep_their_lines():
     segs = [{"utf8": "Buenos días\na todos"}]
     data = {"events": [{"tStartMs": 2000, "dDurationMs": 2000, "segs": segs}]}
-    assert said(to_lines(data)) == [(2.0, "Buenos días a todos")]
+    assert said(to_lines(to_groups(data))) == [(2.0, "Buenos días a todos")]
 
 
 def test_clock_finds_the_fraction_from_whole_seconds():

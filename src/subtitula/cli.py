@@ -40,6 +40,9 @@ def _parser(saved):
                    "Asks YouTube for them: it is the only option that uses the internet")  # fmt: skip
     p.add_argument("--captions-lang", metavar="LANG", default=saved["captions_lang"],
                    help="language of those captions, as in es or pt-BR (default: the system's)")  # fmt: skip
+    p.add_argument("--translate", action=argparse.BooleanOptionalAction,
+                   help="translate those captions on this computer if there are none in that "
+                   "language (English and Spanish; downloads 80 MB once)")  # fmt: skip
     p.add_argument("--qml", action="store_true",
                    help="tell the folder of the Qt Quick files that draw the lines, and exit")  # fmt: skip
     p.add_argument("--list-devices", action="store_true", help="and exit")
@@ -98,6 +101,25 @@ class Output:
                     self.tell(error=str(e))
 
 
+def _ready_to_translate(lang, progress):
+    """Whether it can; going on without is better than not starting."""
+    from .translate import available
+    from .youtube import system_language
+
+    if not available():
+        print("subtitula: --translate needs ctranslate2, see the README", file=sys.stderr)
+        return False
+    to = (lang or system_language()).split("-")[0]
+    try:
+        for pair in models.TRANSLATIONS:
+            if pair[1] == to:
+                models.translation(pair, progress)
+    except (OSError, RuntimeError) as e:
+        print(f"subtitula: no translation: {e}", file=sys.stderr)
+        return False
+    return True
+
+
 def _source(args):
     if args.file:
         return audio.from_file(args.file, args.realtime)
@@ -139,9 +161,12 @@ def main(argv=None):
 
         captions = None
         if args.youtube:
-            from .youtube import Captions
+            from .youtube import Captions  # it brings yt-dlp
 
-            captions = Captions(args.letters, lang=args.captions_lang)
+            translate = saved["translate"] if args.translate is None else args.translate
+            if translate:
+                translate = _ready_to_translate(args.captions_lang, out.progress)
+            captions = Captions(args.letters, lang=args.captions_lang, translate=translate)
         engine = Engine(folder, args.threads, args.letters)
         out.tell(state="listening")
         if args.json and not args.stdin:

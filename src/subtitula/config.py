@@ -14,6 +14,7 @@ SETTINGS = {
     "lang": ("es", lambda v: v in LANGS),
     "letters": (44, lambda v: type(v) is int and 20 <= v <= 100),
     "youtube": (False, lambda v: type(v) is bool),
+    "translate": (False, lambda v: type(v) is bool),
     "captions_lang": ("", lambda v: isinstance(v, str)),
     "look": ("lyrics", lambda v: v in ("lyrics", "cinema", "island", "ai")),
     "glow": ("follow", lambda v: v in ("follow", "dawn", "arrive", "outline")),

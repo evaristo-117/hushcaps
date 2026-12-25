@@ -5,6 +5,7 @@ words in it are settled and there is a good place to end it.
 """
 
 ENOUGH = 44  # letters: with this many, a line ends at the best place so far
+MOST_WORDS = 30  # of a sentence without full stops, to translate it
 SENTENCE = 13  # the shortest line that ends in a full stop
 
 # Words that lean on the next one. A line does not end in them if it can be helped.

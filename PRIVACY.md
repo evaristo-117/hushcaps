@@ -10,9 +10,10 @@
 | Informes de errores | No: solo se ven en pantalla | No |
 | Sonido | Se procesa en memoria y se descarta | No |
 | Texto | En memoria; en un archivo solo si lo pides (`--save` o la orden `save`) | No |
+| Texto que se traduce con `--translate` | En memoria | No: se traduce en tu equipo |
 | Vídeo de YouTube que ves | Solo con `--youtube`, para pedir sus subtítulos | Sí, a YouTube |
 
-El modelo de voz se descarga de GitHub la primera vez. Ni esa descarga ni `--youtube` son telemetría, pero esos sitios ven tu dirección IP, como en cualquier conexión.
+El modelo de voz se descarga de GitHub la primera vez, y el de traducción, de Hugging Face si usas `--translate`. Ni esas descargas ni `--youtube` son telemetría, pero esos sitios ven tu dirección IP, como en cualquier conexión.
 
 ## La telemetría de las librerías
 
@@ -43,9 +44,10 @@ Las versiones más nuevas pueden enviarla por internet en todos los sistemas. Po
 | Error reports | No: they are only shown on screen | No |
 | Sound | Processed in memory and dropped | No |
 | Text | In memory; in a file only if you ask (`--save` or the `save` order) | No |
+| Text translated with `--translate` | In memory | No: it is translated on your computer |
 | YouTube video you watch | Only with `--youtube`, to ask for its captions | Yes, to YouTube |
 
-The speech model is downloaded from GitHub the first time. Neither that nor `--youtube` is telemetry, but those sites see your IP address, as with any connection.
+The speech model is downloaded from GitHub the first time, and the translation one from Hugging Face if you use `--translate`. Neither those downloads nor `--youtube` are telemetry, but those sites see your IP address, as with any connection.
 
 ## The telemetry of the libraries
 

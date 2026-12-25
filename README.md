@@ -29,6 +29,7 @@ subtitula --letters 30         # líneas más cortas, que salen antes
 subtitula --file audio.wav     # transcribe un WAV
 subtitula --mic                # escucha el micrófono
 subtitula --youtube            # usa los subtítulos de YouTube si los hay (se conecta)
+subtitula --youtube --translate  # y los traduce en tu equipo si no están en tu idioma
 ```
 
 El modelo español también se defiende con el inglés, así que sirve para vídeos que mezclan los dos.
@@ -45,11 +46,12 @@ Para transcribir no le hace falta: el modelo de voz está en tu disco y trabaja 
 | Retraso estable | No depende de tu conexión ni de un servidor ocupado. |
 | Se puede comprobar | El código es abierto. Desconecta la red y verás que sigue igual. |
 
-Solo hay dos excepciones:
+Solo hay tres excepciones:
 
 | Cuándo se conecta | A dónde | Qué envía | Cómo evitarlo |
 |---|---|---|---|
 | La primera vez con cada idioma | GitHub, a descargar el modelo | Nada tuyo: es una descarga normal | Copia la carpeta del modelo desde otro equipo |
+| La primera vez que usas `--translate` | Hugging Face, a descargar el traductor | Nada tuyo: es una descarga normal | No uses la opción: está apagada de serie |
 | Solo si pones `--youtube` | YouTube, a pedir los subtítulos | Qué vídeo estás viendo y tu idioma. Nunca el sonido | No uses la opción: está apagada de serie |
 
 Como en cualquier conexión, esos sitios ven tu dirección IP.
@@ -64,6 +66,15 @@ Muchos vídeos de YouTube ya traen subtítulos. Con `--youtube` se muestran esos
 - Se instala con `uv tool install '.[youtube]'`, que añade [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube cambia a menudo: si deja de funcionar, prueba `uv tool upgrade subtitula`.
 - Salen en el idioma de tu sistema (`LANG`): los escritos por alguien, los automáticos o, si no hay, traducidos por YouTube, que a menudo rechaza esas traducciones. Si nada de eso está disponible, en el idioma del vídeo. `--lang` no influye.
 - Si el vídeo se queda cargando, los subtítulos pueden adelantarse hasta que siga.
+
+### Traducirlos en tu equipo
+
+Con `--translate`, si no hay subtítulos en tu idioma se traducen aquí mismo, sin enviar el texto a nadie. De momento, entre inglés y español.
+
+- Se instala con `uv tool install '.[youtube,translate]'`. El modelo son 80 MB, que se descargan una vez por sentido.
+- Empieza por donde va el vídeo: las primeras frases salen en medio segundo. Una charla de 14 minutos costó 11 s con dos hilos y hasta 175 MB de memoria (Ryzen 7 5800X).
+- Es algo literal y a veces confunde palabras con varios sentidos. El tiempo de cada palabra traducida es aproximado.
+- Solo traduce los subtítulos de YouTube, no lo que se transcribe del sonido.
 
 ## Dónde funciona
 
@@ -98,6 +109,7 @@ Se guardan en un solo archivo, que comparten el programa y cualquier interfaz qu
 | `lang` | `es`, `en`, `fr`, `de` | `es` |
 | `letters` | de 20 a 100 | `44` |
 | `youtube` | `true`, `false` | `false` |
+| `translate` | `true`, `false` | `false` |
 | `captions_lang` | `es`, `pt-BR`…, o vacío para el del sistema | vacío |
 | `look` | `lyrics`, `cinema`, `island`, `ai` | `lyrics` |
 | `glow`, la luz de `ai` | `follow`, `dawn`, `arrive`, `outline` | `follow` |
@@ -153,6 +165,7 @@ uv venv && uv pip install -e '.[dev]'
 | `audio.py` | De dónde sale el sonido en cada sistema |
 | `privacy.py` | Apaga la telemetría del motor |
 | `models.py` | Descarga y comprueba los modelos |
+| `translate.py` | La traducción, con `--translate` |
 | `config.py` | Los ajustes |
 | `qml/` | Los estilos animados |
 | `youtube.py` | Los subtítulos de YouTube, con `--youtube` |
@@ -160,4 +173,4 @@ uv venv && uv pip install -e '.[dev]'
 
 ## Licencias
 
-El código es [MIT](LICENSE). Los modelos no van incluidos: son los comunitarios de [Kroko ASR](https://huggingface.co/Banafo/Kroko-ASR), con licencia CC-BY-SA, en la versión que publica [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), que es también el motor. La grabación de `tests/` es de [LibriVox](https://archive.org/details/fabulas_esopo_01_librivox), de dominio público.
+El código es [MIT](LICENSE). Los modelos no van incluidos: son los comunitarios de [Kroko ASR](https://huggingface.co/Banafo/Kroko-ASR), con licencia CC-BY-SA, en la versión que publica [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), que es también el motor. Los de traducción son [OPUS-MT](https://github.com/Helsinki-NLP/Opus-MT), de la Universidad de Helsinki (Apache 2.0), [convertidos](https://huggingface.co/manancode/opus-mt-en-es-ctranslate2-android) para [CTranslate2](https://github.com/OpenNMT/CTranslate2) (MIT). La grabación de `tests/` es de [LibriVox](https://archive.org/details/fabulas_esopo_01_librivox), de dominio público.

@@ -15,7 +15,9 @@ import sys
 import threading
 import time
 
+from . import models
 from .lines import ENOUGH, line_end
+from .translate import Translator, is_note, sentences, spread
 
 VIDEO = re.compile(
     r"https://(?:www\.|m\.|music\.)?youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|live/)"
@@ -69,8 +71,8 @@ def pick(info, wanted):
     return list(dict.fromkeys(urls + own))
 
 
-def to_lines(data, letters=ENOUGH):
-    """YouTube's json3 into lines, each a list of (second, word)."""
+def to_groups(data):
+    """YouTube's json3 into runs of (second, word) that go together."""
     groups, running = [], None
     for event in data.get("events", []):
         start = event.get("tStartMs", 0) / 1000
@@ -91,6 +93,11 @@ def to_lines(data, letters=ENOUGH):
             if words:
                 groups.append([(start + i * step, w) for i, w in enumerate(words)])
                 running = None
+    return groups
+
+
+def to_lines(groups, letters=ENOUGH):
+    """Those runs into lines that fit, in order."""
     lines = []
     for group in groups:
         while group:
@@ -100,8 +107,10 @@ def to_lines(data, letters=ENOUGH):
     return sorted(lines, key=lambda x: x[0])
 
 
-def fetch(video, lang):
-    """(lines, seconds the video lasts), or None if it has no captions."""
+def fetch(video, lang, translates=()):
+    """(captions, seconds the video lasts, language to translate them from or
+    None), or None if it has no captions. `translates` are the languages that can
+    be translated here, which is better than asking YouTube to."""
     import yt_dlp
 
     class Quiet:
@@ -120,6 +129,12 @@ def fetch(video, lang):
     with yt_dlp.YoutubeDL(options) as ydl:
         info = ydl.extract_info("https://www.youtube.com/watch?v=" + video, download=False)
         urls = [] if info.get("is_live") else pick(info, lang)
+        source = None
+        if urls and "&tlang=" in urls[0]:  # there are none in the language wanted
+            found = re.search(r"[?&]lang=([a-zA-Z]+)", urls[0])
+            if found and found[1] in translates and len(urls) > 1:
+                source = found[1]
+                urls = urls[1:]
         for n, url in enumerate(urls, 1):
             try:
                 data = json.loads(ydl.urlopen(url).read())
@@ -128,7 +143,7 @@ def fetch(video, lang):
                     raise
                 continue  # translations are refused now and then
             if data.get("events"):
-                return data, info.get("duration") or 0
+                return data, info.get("duration") or 0, source
     return None
 
 
@@ -155,8 +170,12 @@ class Clock:
 
 
 class Captions:
-    def __init__(self, letters=ENOUGH, player=None, lang=""):
+    def __init__(self, letters=ENOUGH, player=None, lang="", translate=False):
         self.lang = lang or system_language()
+        to = self.lang.split("-")[0]
+        self.translates = [a for a, b in models.TRANSLATIONS if translate and b == to]
+        self.one = threading.Lock()  # translation at a time
+        self.place = None  # (video, clock) of what is playing, with captions or not
         for name, there in (("playerctl", shutil.which("playerctl")), ("yt-dlp", _has_yt_dlp())):
             if not there:
                 raise RuntimeError(f"--youtube needs {name}, see the README")
@@ -186,13 +205,35 @@ class Captions:
         for wait in RETRY:
             time.sleep(wait)
             try:
-                got = fetch(video, self.lang)
+                got = fetch(video, self.lang, self.translates)
                 if got:
-                    self.known[video] = to_lines(got[0], self.letters), got[1]
+                    data, seconds, source = got
+                    if source:
+                        self._translate(video, to_groups(data), seconds, source)
+                    else:
+                        self.known[video] = to_lines(to_groups(data), self.letters), seconds
                     return
             except Exception as e:  # yt-dlp may fail in many ways; the sound is still there
                 why = str(e)[:200]
         print(f"subtitula: no YouTube captions for {video}: {why}", file=sys.stderr)
+
+    def _translate(self, video, groups, seconds, source):
+        """Sentence by sentence, first those about to be said."""
+        left = sentences([word for group in groups for word in group], GAP)
+        done = []
+        with self.one:
+            pair = source, self.lang.split("-")[0]
+            translator = Translator(models.translation(pair))
+            while left:
+                place = self.place
+                now = place[1].now(time.monotonic()) if place and place[0] == video else None
+                n = next((i for i, s in enumerate(left) if s[-1][0] >= (now or 0) - 1), 0)
+                some, left = left[n : n + 4], left[:n] + left[n + 4 :]
+                texts = [" ".join(w for _, w in s) for s in some if not is_note(s)]
+                texts = iter(translator(texts) if texts else [])
+                done += [s if is_note(s) else spread(s, next(texts)) for s in some]
+                # Every sentence starts a line, so the ones already out do not change
+                self.known[video] = to_lines(done, self.letters), seconds
 
     def _watch(self):
         video, clock, settle = None, Clock(), 0
@@ -200,7 +241,7 @@ class Captions:
             playing = self._ask()
             when = time.monotonic()
             if not playing:
-                video = self.current = None
+                video = self.current = self.place = None
                 time.sleep(1)
                 continue
             if playing[0] != video:
@@ -210,6 +251,7 @@ class Captions:
                     threading.Thread(target=self._get, args=(video,), daemon=True).start()
             if clock.heard(playing[1], when) > 0.35:
                 settle = when + 5
+            self.place = video, clock
             lines, seconds = self.known[video] or (None, 0)
             # Another length means an advert is playing in its place
             advert = playing[2] and seconds and abs(playing[2] - seconds) > 3

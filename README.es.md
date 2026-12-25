@@ -96,6 +96,7 @@ Muchos vídeos de YouTube ya traen subtítulos. Con `--youtube` se muestran esos
 - Solo en Linux. Necesita [`playerctl`](https://github.com/altdesktop/playerctl) y un navegador que informe de la dirección del vídeo; probado con Firefox.
 - Es la parte `youtube` de la [instalación](#instalar), que añade [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube cambia a menudo: si deja de funcionar, prueba `uv tool upgrade hushcaps`.
 - Salen en el idioma de tu sistema (`LANG`): los escritos por alguien, los automáticos o, si no hay, traducidos por YouTube, que a menudo rechaza esas traducciones. Si nada de eso está disponible, en el idioma del vídeo. `--lang` no influye.
+- Si pausas el vídeo, la frase se detiene en su palabra y se esconde. Al reanudarlo, vuelve y sigue desde ahí.
 - Si el vídeo se queda cargando, los subtítulos pueden adelantarse hasta que siga.
 
 ### Traducirlos en tu equipo

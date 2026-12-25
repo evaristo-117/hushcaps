@@ -96,7 +96,7 @@ With `--youtube`, videos that already have captions show those at their time, wi
 - Linux only. It needs [`playerctl`](https://github.com/altdesktop/playerctl) and a browser that tells the address of the video; tested with Firefox.
 - It is the `youtube` part of the [installation](#install), which adds [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube changes often: if it stops working, try `uv tool upgrade hushcaps`.
 - They come in the language of your system (`LANG`): written by somebody, automatic or, failing that, translated by YouTube, which often refuses to. If none of that is available, in the language of the video. `--lang` has no say.
-- If you pause the video, the line stops at the word it was, and goes on from there.
+- If you pause the video, the line stops at its word and hides. When you play it again, it comes back and goes on from there.
 - If the video stalls while loading, the captions may run ahead until it goes on.
 
 ### Translating them on your computer

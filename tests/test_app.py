@@ -116,11 +116,13 @@ def test_a_pause_stops_the_words_and_then_they_go_on(app):
     drawn.pace("paused")
     at = drawn.property("t")
     assert 0.3 < at - (drawn.property("until") - 3.1) < 2
-    QTest.qWait(4000)  # the line would be over by now
-    assert drawn.property("t") == at and drawn.property("calm") == 0
+    QTest.qWait(700)
+    assert drawn.property("calm") == 0  # a short pause does not make it blink
+    QTest.qWait(3300)  # the line would be over by now
+    assert drawn.property("t") == at and drawn.property("calm") == 2
     drawn.pace("playing")
     QTest.qWait(400)
-    assert 0.2 < drawn.property("t") - at < 0.9
+    assert 0.2 < drawn.property("t") - at < 0.9 and drawn.property("calm") == 0
     drawn.pace("stopped")
     assert drawn.property("calm") == 2
     view.close()

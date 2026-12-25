@@ -32,7 +32,7 @@ Item {
     implicitHeight: 200 * size
 
     property bool paused: false         // the video is
-    property bool hid: false            // so long that the line went away
+    property bool hid: false            // and the line has gone away until it goes on
     property bool timed: false          // the last line came with its times
     property real since: 0
     property real ending: 0             // when the line is over
@@ -70,8 +70,8 @@ Item {
         ending = Date.now() + hush.interval;
         gone.stop();
     }
-    // The other events, `state`: "paused" leaves the line at the word it was,
-    // "playing" goes on from there and "stopped" takes it away
+    // The other events, `state`: "paused" stops the line at its word and soon
+    // hides it, "playing" brings it back and goes on from there and "stopped" takes it away
     function pace(state) {
         if (state === "paused" && !paused && timed) {
             paused = true;
@@ -97,8 +97,8 @@ Item {
 
     Timer { id: hush; onTriggered: { view.calm = 1; gone.restart(); } }
     Timer { id: gone; interval: 5000; onTriggered: view.calm = 2 }
-    // Paused and forgotten: no need to leave it there for hours
-    Timer { id: away; interval: 60000; onTriggered: if (view.calm === 0) { view.hid = true; view.calm = 2; } }
+    // Out of the way while paused, but not in a pause so short that it would blink
+    Timer { id: away; interval: 1500; onTriggered: if (view.calm === 0) { view.hid = true; view.calm = 2; } }
     // Only while there are words to light
     FrameAnimation {
         running: view.visible && !view.paused && view.t < view.until

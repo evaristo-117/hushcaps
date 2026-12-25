@@ -22,7 +22,8 @@ The first run downloads the speech model (118 MB for Spanish, 55 MB for the othe
 
 ```sh
 subtitula --lang en            # in the terminal; es (default), en, fr or de
-subtitula --window             # in a floating window
+subtitula --window             # over everything, with a tray icon
+subtitula --settings           # the window of the settings
 subtitula --save talk.txt      # also writes it to a file
 subtitula --letters 30         # shorter lines, which come out sooner
 subtitula --file audio.wav     # transcribes a WAV
@@ -75,6 +76,15 @@ With `--translate`, if there are no captions in your language they are translate
 - It is rather literal and sometimes mixes up words with several meanings. The time of each translated word is approximate.
 - It only translates YouTube captions, not what is transcribed from the sound.
 
+## The window
+
+`subtitula --window` puts the subtitles over everything, without getting in the way of clicks, and an icon next to the clock to turn them on, change the style or open the settings. `--settings` opens the settings straight away. There are four styles: Lyrics, Cinema, Island and AI.
+
+- Install it with `uv tool install '.[window]'` (on Linux, for instance, `'.[window,youtube,translate]'` to have it all). It adds PySide6, some 80 MB to download and 250 on disk.
+- Without PySide6, `--window` opens a much simpler window.
+- **Linux:** `subtitula --add-to-menu` adds it to the applications menu. GNOME needs it, as it shows no icons next to the clock without an extension. On Wayland it uses X11 mode, because Wayland does not let a window choose its place or stay on top.
+- Debian and Ubuntu may lack a package: `sudo apt install libxcb-cursor0`.
+
 ## Where it works
 
 | System | What the computer plays | Needs | Status |
@@ -91,7 +101,7 @@ With `--translate`, if there are no captions in your language they are translate
 ffmpeg -i video.mp4 -f s16le -ac 1 -ar 16000 - | subtitula --stdin
 ```
 
-The window uses tkinter, a separate package on some Linux systems (`python3-tk`, `tk`). On Wayland, whether it stays on top is up to the desktop.
+The simple window uses tkinter, a separate package on some Linux systems (`python3-tk`, `tk`).
 
 ## Settings
 
@@ -110,7 +120,7 @@ They live in one file, shared by the program and any interface that uses it: `~/
 | `position` | `bottom`, `top` | `bottom` |
 | `margin` | pixels to the edge | `56` |
 
-The last five are for interfaces that use the Qt Quick drawings (below). The window of `--window` is still simpler and does not apply them.
+The last five are for `--window` and for other interfaces that use the same drawings (below).
 
 ## From another program
 

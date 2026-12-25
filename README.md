@@ -22,7 +22,8 @@ La primera vez descarga el modelo de voz (118 MB el español, 55 MB los demás).
 
 ```sh
 subtitula                      # en la terminal
-subtitula --window             # en una ventana flotante
+subtitula --window             # encima de todo, con icono en la bandeja
+subtitula --settings           # la ventana de ajustes
 subtitula --lang en            # es, en, fr o de
 subtitula --save charla.txt    # además lo guarda en un archivo
 subtitula --letters 30         # líneas más cortas, que salen antes
@@ -76,6 +77,15 @@ Con `--translate`, si no hay subtítulos en tu idioma se traducen aquí mismo, s
 - Es algo literal y a veces confunde palabras con varios sentidos. El tiempo de cada palabra traducida es aproximado.
 - Solo traduce los subtítulos de YouTube, no lo que se transcribe del sonido.
 
+## La ventana
+
+`subtitula --window` pone los subtítulos encima de todo, sin estorbar a los clics, y un icono junto al reloj para encenderlos, cambiar de estilo o abrir los ajustes. Con `--settings` se abren los ajustes directamente. Hay cuatro estilos: Letra, Cine, Isla e IA.
+
+- Se instala con `uv tool install '.[window]'` (en Linux, por ejemplo, `'.[window,youtube,translate]'` para tenerlo todo). Añade PySide6, unos 80 MB de descarga y 250 en disco.
+- Sin PySide6, `--window` abre una ventana mucho más sencilla.
+- **Linux:** `subtitula --add-to-menu` lo añade al menú de aplicaciones. Hace falta en GNOME, que no muestra iconos junto al reloj sin una extensión. En Wayland usa el modo X11, porque Wayland no deja que una ventana elija su sitio ni se quede encima.
+- En Debian y Ubuntu puede faltar un paquete: `sudo apt install libxcb-cursor0`.
+
 ## Dónde funciona
 
 | Sistema | Lo que suena en el equipo | Hace falta | Estado |
@@ -92,7 +102,7 @@ Con `--translate`, si no hay subtítulos en tu idioma se traducen aquí mismo, s
 ffmpeg -i video.mp4 -f s16le -ac 1 -ar 16000 - | subtitula --stdin
 ```
 
-La ventana usa tkinter, que en algunos Linux va aparte (`python3-tk`, `tk`). En Wayland, que se quede por encima de las demás depende del escritorio.
+La ventana sencilla usa tkinter, que en algunos Linux va aparte (`python3-tk`, `tk`).
 
 ## Ajustes
 
@@ -117,7 +127,7 @@ Se guardan en un solo archivo, que comparten el programa y cualquier interfaz qu
 | `position` | `bottom`, `top` | `bottom` |
 | `margin` | píxeles hasta el borde | `56` |
 
-Los cinco últimos son para interfaces que usen los dibujos de Qt Quick (abajo). La ventana de `--window` todavía es más sencilla y no los aplica.
+Los cinco últimos son para `--window` y para otras interfaces que usen los mismos dibujos (abajo).
 
 ## Usarlo desde otro programa
 
@@ -169,7 +179,9 @@ uv venv && uv pip install -e '.[dev]'
 | `config.py` | Los ajustes |
 | `qml/` | Los estilos animados |
 | `youtube.py` | Los subtítulos de YouTube, con `--youtube` |
-| `cli.py`, `window.py` | La terminal, el JSON y la ventana |
+| `cli.py` | La terminal y el JSON |
+| `app.py`, `texts.py` | La ventana, los ajustes, el icono y sus textos |
+| `window.py` | La ventana sencilla, sin PySide6 |
 
 ## Licencias
 

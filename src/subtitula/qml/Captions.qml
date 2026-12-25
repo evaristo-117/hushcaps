@@ -328,8 +328,9 @@ Item {
         Spark {
             side: 26 * view.size
             anchors.verticalCenter: parent.verticalCenter
-            x: view.quiet ? (ai.width - side) / 2 : 28 * view.size
-            Behavior on x { Glide {} }
+            // Held to the left edge until the pill is as small as to centre it: with
+            // a movement of its own, the edge went past it as the pill folded
+            x: Math.min(28 * view.size, (ai.width - side) / 2)
             // A quarter turn with every line: it ends as it was, but it shows
             rotation: Math.max(0, view.cur) * 90
             Behavior on rotation { NumberAnimation { duration: 700; easing.type: Easing.BezierSpline; easing.bezierCurve: view.curve } }

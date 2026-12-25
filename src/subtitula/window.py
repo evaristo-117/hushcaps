@@ -1,4 +1,5 @@
-"""A small floating window, with nothing but what Python brings.
+"""A small floating window, with nothing but what Python brings, for when there
+is no PySide6.
 
 It runs `subtitula --json` apart and only draws its lines. Drag it to move it,
 double click or Esc to close it.

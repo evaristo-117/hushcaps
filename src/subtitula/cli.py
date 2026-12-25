@@ -27,8 +27,16 @@ def _parser(saved):
     p.add_argument("--letters", type=int, choices=range(20, 101), metavar="N", default=saved["letters"],
                    help="length of a line, 20 to 100 (default: 44); shorter ones come out sooner")  # fmt: skip
     show = p.add_argument_group("how to show it").add_mutually_exclusive_group()
-    show.add_argument("-w", "--window", action="store_true", help="in a floating window")
+    show.add_argument(
+        "-w", "--window", action="store_true", help="over everything, with a tray icon"
+    )
+    show.add_argument("--settings", action="store_true", help="open the window of the settings")
     show.add_argument("--json", action="store_true", help="JSON lines, for other programs")
+    if sys.platform.startswith("linux"):
+        p.add_argument("--add-to-menu", action="store_true",
+                       help="add an entry to the applications menu, and exit")  # fmt: skip
+    else:
+        p.set_defaults(add_to_menu=False)
     src = p.add_argument_group("what to listen to").add_mutually_exclusive_group()
     src.add_argument("--mic", action="store_true", help="the microphone")
     src.add_argument("--device", metavar="NAME", help="one of --list-devices")
@@ -120,6 +128,22 @@ def _ready_to_translate(lang, progress):
     return True
 
 
+def _windows():
+    """The good ones, or the simple one if PySide6 is not there."""
+    try:
+        from .app import run
+    except ImportError as e:
+        missing = str(e)
+        from .window import run as simple
+
+        def run(rest, settings=False):
+            print(f"subtitula: the settings and the styles need PySide6, see the README ({missing})",
+                  file=sys.stderr)  # fmt: skip
+            return 1 if settings else simple(rest)
+
+    return run
+
+
 def _source(args):
     if args.file:
         return audio.from_file(args.file, args.realtime)
@@ -142,10 +166,17 @@ def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")  # Windows terminals
-    if args.window:
-        from .window import run
+    if args.add_to_menu:
+        try:
+            from .app import add_to_menu
+        except ImportError as e:
+            parser.error(f"--add-to-menu needs PySide6, see the README ({e})")
+        return add_to_menu()
+    if args.window or args.settings:
+        run = _windows()
 
-        return run([a for a in (argv or sys.argv[1:]) if a not in ("-w", "--window")])
+        rest = [a for a in (argv or sys.argv[1:]) if a not in ("-w", "--window", "--settings")]
+        return run(rest, args.settings)
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # closes the recorder too
     out = None

@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 youtube = ["yt-dlp"]
+window = ["PySide6-Essentials>=6.7"]
 translate = ["ctranslate2>=4.9,<5", "sentencepiece>=0.2"]
 dev = ["pytest", "ruff"]
 

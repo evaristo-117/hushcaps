@@ -1,190 +1,231 @@
 # hushcaps
 
-Subtítulos en vivo de **lo que esté sonando en tu computadora**: un vídeo, una llamada, un directo. Para leer cuando no puedes escuchar.
+Live subtitles of **whatever your computer is playing**: a video, a call, a stream. For reading when you cannot listen.
 
-*[English](README.en.md)*
+*[Español](README.es.md)*
 
-- **Privado.** Todo ocurre en tu equipo. El sonido no se envía ni se guarda. [Por qué no se conecta a internet](#por-qué-no-se-conecta-a-internet).
-- **Ligero.** Usa cerca del 4 % de un núcleo (medido en un Ryzen 7 5800X) y unos 300 MB de memoria. No necesita tarjeta gráfica.
-- **Se deja leer.** Salen líneas cortas que ya no cambian, entre uno y dos segundos después de la voz.
+![The four styles, lighting up each word: Lyrics, Cinema, Island and AI](docs/styles.gif)
 
-## Instalar
+- **Private.** Everything happens on your computer. The sound is never sent or stored. [Why it does not go online](#why-it-does-not-go-online).
+- **Light.** About 4% of one core (measured on a Ryzen 7 5800X) and some 300 MB of memory. No graphics card needed.
+- **Readable.** Short lines that never change once shown, one to two seconds behind the voice.
 
-Hace falta Python 3.10 o más nuevo. Con [uv](https://docs.astral.sh/uv/) o con [pipx](https://pipx.pypa.io/), descarga el proyecto e instálalo desde su carpeta:
+## What it can do
+
+| | What | Where |
+|---|---|---|
+| **Listen** | To anything the computer plays, the microphone, a WAV file or sound from another program | Linux, Windows; macOS with a virtual device |
+| **Understand** | Spanish, English, French and German. The Spanish model also copes with English, for videos that mix both | All |
+| **Show** | In the terminal, or over everything with [four animated styles](#the-window) | All |
+| **Use YouTube's captions** | If the video has them: no delay, each word at its time, even with the player muted | Linux, optional |
+| **Translate** | Those captions, between English and Spanish, [on your computer](#translating-them-on-your-computer) | Linux, optional |
+| **Save** | The transcript, as it goes (`--save`) or when you ask | All |
+| **Be adjusted** | Line length, style, light, size and position, in a window or a file | All |
+| **Work with others** | [JSON lines](#from-another-program) and the Qt Quick drawings, for your own desktop or program | All |
+
+Windows and macOS pass the automatic tests, but [nobody has tried them on a real machine yet](#where-it-works). What it does not do is in [Limits](#limits).
+
+## Install
+
+You need Python 3.10 or newer and [uv](https://docs.astral.sh/uv/). With the window and its styles:
 
 ```sh
-git clone https://github.com/evaristo-117/hushcaps
-cd hushcaps
-uv tool install .     # o bien: pipx install .
+uv tool install 'hushcaps[window] @ git+https://github.com/evaristo-117/hushcaps'
 ```
 
-La primera vez descarga el modelo de voz (118 MB el español, 55 MB los demás). Después funciona sin conexión.
-
-## Usar
+On Linux, with everything:
 
 ```sh
-hushcaps                      # en la terminal
-hushcaps --window             # encima de todo, con icono en la bandeja
-hushcaps --settings           # la ventana de ajustes
-hushcaps --lang en            # es, en, fr o de
-hushcaps --save charla.txt    # además lo guarda en un archivo
-hushcaps --letters 30         # líneas más cortas, que salen antes
-hushcaps --file audio.wav     # transcribe un WAV
-hushcaps --mic                # escucha el micrófono
-hushcaps --youtube            # usa los subtítulos de YouTube si los hay (se conecta)
-hushcaps --youtube --translate  # y los traduce en tu equipo si no están en tu idioma
+uv tool install 'hushcaps[window,youtube,translate] @ git+https://github.com/evaristo-117/hushcaps'
 ```
 
-El modelo español también se defiende con el inglés, así que sirve para vídeos que mezclan los dos.
+| Part | What it adds | Takes |
+|---|---|---|
+| *(none)* | The terminal, the JSON and a simple window | |
+| `window` | The styles, the settings and the tray icon | 80 MB to download, 250 on disk |
+| `youtube` | The captions of YouTube | A few MB |
+| `translate` | The translation of those captions | The library, and 80 MB for each direction |
 
-## Por qué no se conecta a internet
+The first run downloads the speech model (118 MB for Spanish, 55 MB for the others). After that it works offline.
 
-Para transcribir no le hace falta: el modelo de voz está en tu disco y trabaja en tu procesador.
+## Use
 
-| Motivo | Qué significa para ti |
+```sh
+hushcaps                      # in the terminal
+hushcaps --lang en            # es (default), en, fr or de
+hushcaps --window             # over everything, with a tray icon
+hushcaps --settings           # the window of the settings
+hushcaps --save talk.txt      # also writes it to a file
+hushcaps --letters 30         # shorter lines, which come out sooner
+hushcaps --file audio.wav     # transcribes a WAV
+hushcaps --mic                # listens to the microphone
+hushcaps --youtube            # uses the captions of YouTube if there are any (goes online)
+hushcaps --youtube --translate  # and translates them on your computer if they are not in your language
+```
+
+`hushcaps --help` tells the rest.
+
+## Why it does not go online
+
+It has no need to: the speech model is on your disk and runs on your processor.
+
+| Reason | What it means for you |
 |---|---|
-| Privacidad | Lo que suena en tu equipo puede ser una llamada, una reunión o una clase. No sale de él. |
-| Sin cuentas ni pagos | No hay que registrarse, ni pagar por minuto, ni poner una clave. |
-| Funciona siempre | En un avión, con mala conexión o si un servicio cierra. |
-| Retraso estable | No depende de tu conexión ni de un servidor ocupado. |
-| Se puede comprobar | El código es abierto. Desconecta la red y verás que sigue igual. |
+| Privacy | What your computer plays may be a call, a meeting or a class. It stays there. |
+| No accounts, no fees | Nothing to sign up for, no price per minute, no key. |
+| Always works | On a plane, on a bad connection, or if some service shuts down. |
+| Steady delay | It does not depend on your connection or on a busy server. |
+| You can check | The code is open. Unplug the network and it goes on the same. |
 
-Solo hay tres excepciones:
+There are only three exceptions:
 
-| Cuándo se conecta | A dónde | Qué envía | Cómo evitarlo |
+| When it connects | Where to | What it sends | How to avoid it |
 |---|---|---|---|
-| La primera vez con cada idioma | GitHub, a descargar el modelo | Nada tuyo: es una descarga normal | Copia la carpeta del modelo desde otro equipo |
-| La primera vez que usas `--translate` | Hugging Face, a descargar el traductor | Nada tuyo: es una descarga normal | No uses la opción: está apagada de serie |
-| Solo si pones `--youtube` | YouTube, a pedir los subtítulos | Qué vídeo estás viendo y tu idioma. Nunca el sonido | No uses la opción: está apagada de serie |
+| The first time with each language | GitHub, to download the model | Nothing of yours: it is a plain download | Copy the model folder from another computer |
+| The first time you use `--translate` | Hugging Face, to download the translator | Nothing of yours: it is a plain download | Do not use the option: it is off by default |
+| Only with `--youtube` | YouTube, to ask for the captions | Which video you are watching and your language. Never the sound | Do not use the option: it is off by default |
 
-Como en cualquier conexión, esos sitios ven tu dirección IP.
+As with any connection, those sites see your IP address.
 
-**Tampoco hay telemetría**, ni nuestra ni de las librerías, y es una regla del proyecto: si algún día hiciera falta algún dato de diagnóstico, se quedaría en tu equipo. Los detalles y cómo se comprueba, en [PRIVACY.md](PRIVACY.md).
+**There is no telemetry either**, neither ours nor from the libraries, and it is a rule of the project: if any diagnostic data were ever needed, it would stay on your computer. Details, and how it is checked, in [PRIVACY.md](PRIVACY.md#privacy).
 
-## Los subtítulos de YouTube
+## YouTube captions
 
-Muchos vídeos de YouTube ya traen subtítulos. Con `--youtube` se muestran esos a su tiempo, sin el retraso de transcribir y aunque el reproductor esté en silencio. Si el vídeo no tiene, o suena otra cosa, transcribe como siempre.
+With `--youtube`, videos that already have captions show those at their time, with no transcription delay and even with the player muted. If there are none, or something else is playing, it transcribes as usual.
 
-- Solo en Linux. Necesita [`playerctl`](https://github.com/altdesktop/playerctl) y un navegador que informe de la dirección del vídeo; probado con Firefox.
-- Se instala con `uv tool install '.[youtube]'`, que añade [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube cambia a menudo: si deja de funcionar, prueba `uv tool upgrade hushcaps`.
-- Salen en el idioma de tu sistema (`LANG`): los escritos por alguien, los automáticos o, si no hay, traducidos por YouTube, que a menudo rechaza esas traducciones. Si nada de eso está disponible, en el idioma del vídeo. `--lang` no influye.
-- Si el vídeo se queda cargando, los subtítulos pueden adelantarse hasta que siga.
+- Linux only. It needs [`playerctl`](https://github.com/altdesktop/playerctl) and a browser that tells the address of the video; tested with Firefox.
+- It is the `youtube` part of the [installation](#install), which adds [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube changes often: if it stops working, try `uv tool upgrade hushcaps`.
+- They come in the language of your system (`LANG`): written by somebody, automatic or, failing that, translated by YouTube, which often refuses to. If none of that is available, in the language of the video. `--lang` has no say.
+- If the video stalls while loading, the captions may run ahead until it goes on.
 
-### Traducirlos en tu equipo
+### Translating them on your computer
 
-Con `--translate`, si no hay subtítulos en tu idioma se traducen aquí mismo, sin enviar el texto a nadie. De momento, entre inglés y español.
+With `--translate`, if there are no captions in your language they are translated right here, and the text is sent to nobody. For now, between English and Spanish.
 
-- Se instala con `uv tool install '.[youtube,translate]'`. El modelo son 80 MB, que se descargan una vez por sentido.
-- Empieza por donde va el vídeo: las primeras frases salen en medio segundo. Una charla de 14 minutos costó 11 s con dos hilos y hasta 175 MB de memoria (Ryzen 7 5800X).
-- Es algo literal y a veces confunde palabras con varios sentidos. El tiempo de cada palabra traducida es aproximado.
-- Solo traduce los subtítulos de YouTube, no lo que se transcribe del sonido.
+- It goes together with `--youtube`, and is the `translate` part of the [installation](#install). The model is 80 MB, downloaded once for each direction.
+- It starts where the video is: the first sentences come out in half a second. A 14-minute talk took 11 s with two threads and up to 175 MB of memory (Ryzen 7 5800X).
+- It is rather literal and sometimes mixes up words with several meanings. The time of each translated word is approximate.
+- It only translates YouTube captions, not what is transcribed from the sound.
 
-## La ventana
+## The window
 
-`hushcaps --window` pone los subtítulos encima de todo, sin estorbar a los clics, y un icono junto al reloj para encenderlos, cambiar de estilo o abrir los ajustes. Con `--settings` se abren los ajustes directamente. Hay cuatro estilos: Letra, Cine, Isla e IA.
+`hushcaps --window` puts the subtitles over everything, without getting in the way of clicks, and an icon next to the clock to turn them on, change the style or open the settings. `--settings` opens the settings straight away.
 
-- Se instala con `uv tool install '.[window]'` (en Linux, por ejemplo, `'.[window,youtube,translate]'` para tenerlo todo). Añade PySide6, unos 80 MB de descarga y 250 en disco.
-- Sin PySide6, `--window` abre una ventana mucho más sencilla.
-- **Linux:** `hushcaps --add-to-menu` lo añade al menú de aplicaciones. Hace falta en GNOME, que no muestra iconos junto al reloj sin una extensión. En Wayland usa el modo X11, porque Wayland no deja que una ventana elija su sitio ni se quede encima.
-- En Debian y Ubuntu puede faltar un paquete: `sudo apt install libxcb-cursor0`.
+| Style | How it looks |
+|---|---|
+| **Lyrics** | Like the lyrics of a song: the line being said, the one before and the next |
+| **Cinema** | Only the text, with a shadow. Words come in as they are said |
+| **Island** | A small pill that fits each line |
+| **AI** | A pill with coloured light, which folds into a star in the silences |
 
-## Dónde funciona
+The AI style has four lights to choose from:
 
-| Sistema | Lo que suena en el equipo | Hace falta | Estado |
+![The lights of the AI style: Following, Dawn, On arrival and Outline](docs/lights.gif)
+
+Each word lights up at its exact time with YouTube captions. When transcribing, the light runs through each line as it comes out, as there the voice has already gone by.
+
+<img src="docs/settings.png" width="420" alt="The settings: a moving sample, the style, the language, YouTube captions and transcripts">
+
+- It is the `window` part of the [installation](#install). Without it, `--window` opens a much simpler window.
+- **Linux:** `hushcaps --add-to-menu` adds it to the applications menu. GNOME needs it, as it shows no icons next to the clock without an extension. On Wayland it uses X11 mode, because Wayland does not let a window choose its place or stay on top.
+- Debian and Ubuntu may lack a package: `sudo apt install libxcb-cursor0`.
+
+## Where it works
+
+| System | What the computer plays | Needs | Status |
 |---|---|---|---|
-| Linux (PipeWire o PulseAudio) | Sí | `parec` o `pw-record` | Probado |
-| Windows 10 y 11 | Sí | Nada más | **Sin probar en un equipo real** |
-| macOS | Con un dispositivo virtual | [BlackHole](https://github.com/ExistentialAudio/BlackHole) | **Sin probar en un equipo real** |
+| Linux (PipeWire or PulseAudio) | Yes | `parec` or `pw-record` | Tested |
+| Windows 10 and 11 | Yes | Nothing else | **Not tested on a real machine** |
+| macOS | With a virtual device | [BlackHole](https://github.com/ExistentialAudio/BlackHole) | **Not tested on a real machine** |
 
-**macOS** no deja grabar su propia salida. Instala BlackHole (`brew install blackhole-2ch`), crea en *Configuración de Audio MIDI* un dispositivo de salida múltiple con tus altavoces y BlackHole, y elígelo como salida. `hushcaps` encuentra BlackHole solo.
+**macOS** does not let programs record its output. Install BlackHole (`brew install blackhole-2ch`), create a multi-output device with your speakers and BlackHole in *Audio MIDI Setup*, and choose it as the output. `hushcaps` finds BlackHole by itself.
 
-**Con cualquier otro sistema o fuente** puedes pasarle el sonido tú:
+**For any other system or source**, hand it the sound yourself:
 
 ```sh
 ffmpeg -i video.mp4 -f s16le -ac 1 -ar 16000 - | hushcaps --stdin
 ```
 
-La ventana sencilla usa tkinter, que en algunos Linux va aparte (`python3-tk`, `tk`).
+The simple window uses tkinter, a separate package on some Linux systems (`python3-tk`, `tk`).
 
-## Ajustes
+## Settings
 
-Se guardan en un solo archivo, que comparten el programa y cualquier interfaz que lo use. Lo que escribas al arrancar (`--lang en`) manda sobre el archivo.
+They live in one file, shared by the program and any interface that uses it: `~/.config/hushcaps/config.json` on Linux, `%APPDATA%\hushcaps\config.json` on Windows and `~/Library/Application Support/hushcaps/config.json` on macOS. What you type on the command line (`--lang en`) wins over it.
 
-| Sistema | Archivo |
-|---|---|
-| Linux | `~/.config/hushcaps/config.json` |
-| Windows | `%APPDATA%\hushcaps\config.json` |
-| macOS | `~/Library/Application Support/hushcaps/config.json` |
-
-| Ajuste | Valores | De serie |
+| Setting | Values | Default |
 |---|---|---|
 | `lang` | `es`, `en`, `fr`, `de` | `es` |
-| `letters` | de 20 a 100 | `44` |
+| `letters` | 20 to 100 | `44` |
 | `youtube` | `true`, `false` | `false` |
 | `translate` | `true`, `false` | `false` |
-| `captions_lang` | `es`, `pt-BR`…, o vacío para el del sistema | vacío |
+| `captions_lang` | `es`, `pt-BR`…, or empty for the system's | empty |
 | `look` | `lyrics`, `cinema`, `island`, `ai` | `lyrics` |
-| `glow`, la luz de `ai` | `follow`, `dawn`, `arrive`, `outline` | `follow` |
-| `size` | de 0.6 a 1.6 | `1` |
+| `glow`, the light of `ai` | `follow`, `dawn`, `arrive`, `outline` | `follow` |
+| `size` | 0.6 to 1.6 | `1` |
 | `position` | `bottom`, `top` | `bottom` |
-| `margin` | píxeles hasta el borde | `56` |
+| `margin` | pixels to the edge | `56` |
 
-Los cinco últimos son para `--window` y para otras interfaces que usen los mismos dibujos (abajo).
+The last five are for `--window` and for other interfaces that use the same drawings (below).
 
-## Usarlo desde otro programa
+## From another program
 
-`hushcaps --json` escribe un objeto por línea y acepta órdenes por la entrada estándar:
+`hushcaps --json` writes one object per line and takes orders on standard input:
 
 ```
 {"state": "downloading", "percent": 40}
 {"state": "listening"}
-{"line": "Desde entonces, buscando vengarse,"}
+{"line": "Ever since, seeking revenge,"}
 {"source": "youtube"}
 {"error": "..."}
 ```
 
-Con los subtítulos de YouTube, cada línea trae además sus palabras, con los segundos que faltan para cada una, y la línea siguiente:
+With YouTube captions, every line also brings its words, with the seconds left for each, and the next line:
 
 ```
-{"line": "Hola a todos", "words": [[0.3, "Hola"], [0.6, "a"], [0.8, "todos"]], "next": "Hoy vamos a"}
+{"line": "Hello everybody", "words": [[0.3, "Hello"], [0.6, "everybody"]], "next": "Today we are going to"}
 ```
 
-Los estilos animados están hechos en Qt Quick, sin depender de ningún escritorio. `hushcaps --qml` dice dónde están: carga `Captions.qml` y pásale cada línea con `line()`.
-
-| Orden | Respuesta |
+| Order | Answer |
 |---|---|
-| `save RUTA` | `{"saved": "RUTA"}`, o `null` si aún no se ha dicho nada |
-| `quit` | termina |
+| `save PATH` | `{"saved": "PATH"}`, or `null` if nothing has been said yet |
+| `quit` | ends |
 
-## Limitaciones
+The animated styles are plain Qt Quick, tied to no desktop. `hushcaps --qml` tells where they are: load `Captions.qml` and hand it every line with `line()`.
 
-- Se equivoca con nombres propios, siglas y voces encimadas. No lo uses como única fuente para algo importante.
-- No distingue quién habla ni traduce.
-- Si se cambia de idioma sin pausa, puede perder unas palabras.
+## Limits
 
-## Desarrollo
+- It gets names, acronyms and overlapping voices wrong. Do not make it your only source for anything important.
+- It does not tell speakers apart.
+- It only translates YouTube captions, and only between English and Spanish. What it transcribes stays in the language of the voice.
+- When the language changes without a pause, it may miss a few words.
+
+## Development
 
 ```sh
-uv venv && uv pip install -e '.[dev]'
+git clone https://github.com/evaristo-117/hushcaps && cd hushcaps
+uv venv && uv pip install -e '.[dev,window,youtube,translate]'
 .venv/bin/pytest
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 ```
 
-| Archivo | Qué hace |
+| File | What it does |
 |---|---|
-| `lines.py` | Dónde se corta cada línea |
-| `engine.py` | De sonido a líneas |
-| `audio.py` | De dónde sale el sonido en cada sistema |
-| `privacy.py` | Apaga la telemetría del motor |
-| `models.py` | Descarga y comprueba los modelos |
-| `translate.py` | La traducción, con `--translate` |
-| `config.py` | Los ajustes |
-| `qml/` | Los estilos animados |
-| `youtube.py` | Los subtítulos de YouTube, con `--youtube` |
-| `cli.py` | La terminal y el JSON |
-| `app.py`, `texts.py` | La ventana, los ajustes, el icono y sus textos |
-| `window.py` | La ventana sencilla, sin PySide6 |
+| `lines.py` | Where each line is cut |
+| `engine.py` | From sound to lines |
+| `audio.py` | Where the sound comes from on each system |
+| `privacy.py` | Turns off the telemetry of the engine |
+| `models.py` | Downloads and checks the models |
+| `youtube.py` | The captions of YouTube, with `--youtube` |
+| `translate.py` | The translation, with `--translate` |
+| `config.py` | The settings |
+| `qml/` | The animated styles and the windows |
+| `cli.py` | The terminal and the JSON |
+| `app.py`, `texts.py` | The window, the settings, the icon and their words |
+| `window.py` | The simple window, without PySide6 |
+| `docs/demo.py` | Draws the pictures of this page |
 
-## Licencias
+No change that sends usage data is accepted: see [PRIVACY.md](PRIVACY.md#for-contributors).
 
-El código es [MIT](LICENSE). Los modelos no van incluidos: son los comunitarios de [Kroko ASR](https://huggingface.co/Banafo/Kroko-ASR), con licencia CC-BY-SA, en la versión que publica [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), que es también el motor. Los de traducción son [OPUS-MT](https://github.com/Helsinki-NLP/Opus-MT), de la Universidad de Helsinki (Apache 2.0), [convertidos](https://huggingface.co/manancode/opus-mt-en-es-ctranslate2-android) para [CTranslate2](https://github.com/OpenNMT/CTranslate2) (MIT). La grabación de `tests/` es de [LibriVox](https://archive.org/details/fabulas_esopo_01_librivox), de dominio público.
+## Licences
+
+The code is [MIT](LICENSE). The models are not included: they are the community models of [Kroko ASR](https://huggingface.co/Banafo/Kroko-ASR), under CC-BY-SA, as published by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), which is also the engine. Those of translation are [OPUS-MT](https://github.com/Helsinki-NLP/Opus-MT), of the University of Helsinki (Apache 2.0), [converted](https://huggingface.co/manancode/opus-mt-en-es-ctranslate2-android) for [CTranslate2](https://github.com/OpenNMT/CTranslate2) (MIT). The recording in `tests/` is from [LibriVox](https://archive.org/details/fabulas_esopo_01_librivox), in the public domain.

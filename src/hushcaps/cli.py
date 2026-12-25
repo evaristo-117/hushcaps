@@ -63,6 +63,7 @@ class Output:
 
     def __init__(self, as_json, save):
         self.json = as_json
+        self.close = lambda: None  # what to do before leaving at once
         self.said = []
         self.file = open(save, "a", encoding="utf-8") if save else None
         self.shown = -1
@@ -97,6 +98,7 @@ class Output:
         for order in sys.stdin or ():  # there may be none, without a console
             word, _, rest = order.strip().partition(" ")
             if word == "quit":
+                self.close()
                 os._exit(0)
             if word == "save" and rest:
                 try:
@@ -198,19 +200,23 @@ def main(argv=None):
             if translate:
                 translate = _ready_to_translate(args.captions_lang, out.progress)
             captions = Captions(args.letters, lang=args.captions_lang, translate=translate)
+            out.close = captions.close
         engine = Engine(folder, args.threads, args.letters)
         out.tell(state="listening")
         if args.json and not args.stdin:
             threading.Thread(target=out.obey, daemon=True).start()
         elif not args.file and not args.stdin:
             print("Listening. Ctrl+C to stop.", file=sys.stderr)
-        reading = False
+        pace = "stopped"  # of the video with captions: playing, paused or stopped
         for block, rate in _source(args):
-            if captions and captions.active() != reading:
-                reading = not reading
-                engine.forget()
-                out.tell(source="youtube" if reading else "sound")
-            if reading:
+            new = captions.pace() if captions else pace
+            if new != pace:
+                if "playing" in (new, pace):
+                    engine.forget()
+                    out.tell(source="youtube" if new == "playing" else "sound")
+                out.tell(state=new)
+                pace = new
+            if pace == "playing":
                 for text, more in captions.due():
                     out.line(text, **more)
                 continue
@@ -221,6 +227,7 @@ def main(argv=None):
     except KeyboardInterrupt:
         pass
     except BrokenPipeError:
+        out.close()
         os._exit(0)  # whoever was reading has gone
     except (audio.AudioError, OSError, RuntimeError) as e:
         if out and args.json:

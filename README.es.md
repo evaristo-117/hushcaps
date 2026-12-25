@@ -180,18 +180,19 @@ Los cinco últimos son para `--window` y para otras interfaces que usen los mism
 ```
 {"state": "downloading", "percent": 40}
 {"state": "listening"}
+{"state": "paused"}
 {"line": "Desde entonces, buscando vengarse,"}
 {"source": "youtube"}
 {"error": "..."}
 ```
 
-Con los subtítulos de YouTube, cada línea trae además sus palabras, con los segundos que faltan para cada una, y la línea siguiente:
+Con los subtítulos de YouTube, `state` dice también si el vídeo está en marcha (`playing`), en pausa (`paused`) o ya no está (`stopped`), y cada línea trae sus palabras, con los segundos que faltan para cada una, y la línea siguiente:
 
 ```
 {"line": "Hola a todos", "words": [[0.3, "Hola"], [0.6, "a"], [0.8, "todos"]], "next": "Hoy vamos a"}
 ```
 
-Los estilos animados están hechos en Qt Quick, sin depender de ningún escritorio. `hushcaps --qml` dice dónde están: carga `Captions.qml` y pásale cada línea con `line()`.
+Los estilos animados están hechos en Qt Quick, sin depender de ningún escritorio. `hushcaps --qml` dice dónde están: carga `Captions.qml` y pásale cada línea con `line()` y esos tres estados con `pace()`.
 
 | Orden | Respuesta |
 |---|---|

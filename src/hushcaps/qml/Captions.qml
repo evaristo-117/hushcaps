@@ -31,10 +31,19 @@ Item {
     implicitWidth: 1100
     implicitHeight: 200 * size
 
+    property bool paused: false         // the video is
+    property bool hid: false            // so long that the line went away
+    property bool timed: false          // the last line came with its times
+    property real since: 0
+    property real ending: 0             // when the line is over
+
     ListModel { id: lines }
 
     // {line, words: [[seconds from now, word]], next}; the last two if known
     function line(e) {
+        paused = hid = false;
+        away.stop();
+        timed = !!e.words;
         t = (Date.now() - origin) / 1000;
         const texts = e.words ? e.words.map(w => w[1]) : e.line.split(/\s+/);
         // Without times the light runs through it once
@@ -58,17 +67,41 @@ Item {
         calm = 0;
         hush.interval = Math.max(500, (until - t) * 1000 + (e.words ? 1400 : 3500));
         hush.restart();
+        ending = Date.now() + hush.interval;
         gone.stop();
     }
+    // The other events, `state`: "paused" leaves the line at the word it was,
+    // "playing" goes on from there and "stopped" takes it away
+    function pace(state) {
+        if (state === "paused" && !paused && timed) {
+            paused = true;
+            since = Date.now();
+            hush.stop();
+            away.restart();
+        } else if (state === "playing" && paused) {
+            const lasted = Date.now() - since;
+            origin += lasted;
+            ending += lasted;
+            paused = false;
+            away.stop();
+            if (hid) calm = 0;
+            hid = false;
+            if (calm === 0) { hush.interval = Math.max(500, ending - Date.now()); hush.restart(); }
+        } else if (state === "stopped" && timed) {
+            leave();
+        }
+    }
     // Fades away with what it has on
-    function leave() { hush.stop(); gone.stop(); calm = 2; }
-    function clear() { hush.stop(); gone.stop(); lines.clear(); cur = -1; calm = 2; }
+    function leave() { paused = hid = false; away.stop(); hush.stop(); gone.stop(); calm = 2; }
+    function clear() { paused = hid = false; away.stop(); hush.stop(); gone.stop(); lines.clear(); cur = -1; calm = 2; }
 
     Timer { id: hush; onTriggered: { view.calm = 1; gone.restart(); } }
     Timer { id: gone; interval: 5000; onTriggered: view.calm = 2 }
+    // Paused and forgotten: no need to leave it there for hours
+    Timer { id: away; interval: 60000; onTriggered: if (view.calm === 0) { view.hid = true; view.calm = 2; } }
     // Only while there are words to light
     FrameAnimation {
-        running: view.visible && view.t < view.until
+        running: view.visible && !view.paused && view.t < view.until
         onTriggered: view.t = (Date.now() - view.origin) / 1000
     }
     Behavior on ahead { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: view.curve } }

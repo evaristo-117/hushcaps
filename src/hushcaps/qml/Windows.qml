@@ -26,6 +26,7 @@ QtObject {
             root.queue = root.queue.concat([e]);
             if (!root.gap.running) root.next();
         }
+        function onPace(state) { captions.pace(state); }
         function onStateChanged() { if (!root.app.on) { root.queue = []; captions.leave(); } }
         function onSettingsAsked() { settings.show(); settings.raise(); settings.requestActivate(); }
     }

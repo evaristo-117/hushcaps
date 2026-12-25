@@ -6,6 +6,7 @@ nothing to transcribe. This is the only part that uses the internet while
 hushcaps runs, and all it sends is the id of the video and the language wanted.
 """
 
+import atexit
 import json
 import os
 import re
@@ -153,11 +154,14 @@ class Clock:
 
     def __init__(self):
         self.at = self.when = None
+        self.running = True
 
     def now(self, when):
-        return None if self.at is None else self.at + when - self.when
+        if self.at is None or not self.running:
+            return self.at
+        return self.at + when - self.when
 
-    def heard(self, position, when):
+    def heard(self, position, when, running=True):
         """Returns how much it had to be corrected."""
         guess = self.now(when)
         if position % 1 > 0.001:  # a player that tells it exactly
@@ -166,6 +170,7 @@ class Clock:
             low, high = position, position + 1
         self.at = low if guess is None else min(max(guess, low), high)
         self.when = when
+        self.running = running
         return 1.0 if guess is None else abs(self.at - guess)
 
 
@@ -186,19 +191,46 @@ class Captions:
         self.known = {}  # video -> (lines, seconds) / None: it has none, or is on its way
         self.current = None  # (video, clock) of what is playing with captions
         self.shown = None  # (video, second) up to where lines were given
+        self.held = False  # the video with captions is paused
+        self.news = threading.Event()  # something started, paused or changed
+        self.player = None  # who tells it
+        atexit.register(self.close)
+        threading.Thread(target=self._listen, daemon=True).start()
         threading.Thread(target=self._watch, daemon=True).start()
 
     def _ask(self):
-        """(video, position, length) of the YouTube video that is playing."""
+        """(video, position, length, whether it runs) of the YouTube video that is
+        playing or, if none is, of the one that was, now paused."""
         try:
             done = subprocess.run(self.command, capture_output=True, text=True, timeout=3)
         except (OSError, subprocess.TimeoutExpired):
             return None
+        paused = None
         for row in done.stdout.splitlines():
             status, position, length, url = (row.split("\t") + [""] * 4)[:4]
-            if status == "Playing" and position.isdigit() and video_id(url):
-                return video_id(url), int(position) / 1e6, int(length or 0) / 1e6
-        return None
+            video = video_id(url)
+            if not position.isdigit() or not video:
+                continue
+            found = video, int(position) / 1e6, int(length or 0) / 1e6, status == "Playing"
+            if found[3]:
+                return found
+            if status == "Paused" and self.place and self.place[0] == video:
+                paused = paused or found
+        return paused
+
+    def _listen(self):
+        """Knows of a pause at once, instead of when it next asks."""
+        command = [*self.command[:-3], "--follow", "status"]
+        while True:
+            try:
+                with subprocess.Popen(command, stdout=subprocess.PIPE,
+                                      stderr=subprocess.DEVNULL) as player:  # fmt: skip
+                    self.player = player
+                    for _ in player.stdout:
+                        self.news.set()
+            except OSError:
+                return
+            time.sleep(5)
 
     def _get(self, video):
         why = "it has none"
@@ -238,29 +270,43 @@ class Captions:
     def _watch(self):
         video, clock, settle = None, Clock(), 0
         while True:
+            self.news.clear()
             playing = self._ask()
             when = time.monotonic()
             if not playing:
                 video = self.current = self.place = None
-                time.sleep(1)
+                self.held = False
+                self.news.wait(1)
                 continue
             if playing[0] != video:
                 video, clock, settle = playing[0], Clock(), when + 5
                 if video not in self.known:
                     self.known[video] = None
                     threading.Thread(target=self._get, args=(video,), daemon=True).start()
-            if clock.heard(playing[1], when) > 0.35:
+            if clock.heard(playing[1], when, playing[3]) > 0.35:
                 settle = when + 5
             self.place = video, clock
             lines, seconds = self.known[video] or (None, 0)
             # Another length means an advert is playing in its place
             advert = playing[2] and seconds and abs(playing[2] - seconds) > 3
-            self.current = (video, clock) if lines and not advert else None
+            ours = lines and not advert
+            if playing[3]:
+                self.current = (video, clock) if ours else None
+                self.held = False
+            else:  # paused; at the very end there is nothing to go on with
+                self.held = bool(ours and clock.now(when) < lines[-1][-1][0])
+                self.current = None
             # Often at first, to find where the seconds change
-            time.sleep(0.2 if when < settle else 1)
+            self.news.wait(0.2 if when < settle and playing[3] else 1)
 
-    def active(self):
-        return self.current is not None
+    def close(self):
+        if self.player:
+            self.player.kill()
+
+    def pace(self):
+        if self.current:
+            return "playing"
+        return "paused" if self.held else "stopped"
 
     def due(self):
         """The lines whose time has come since the last call, as events: the line,

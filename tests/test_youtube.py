@@ -108,3 +108,15 @@ def test_a_line_brings_its_words_and_the_next_one():
         {"words": [[0.3, "Hola"], [0.7, "a"]], "next": "todos"},
     )
     assert "next" not in Captions._event(lines, 1, 11.0)[1]
+
+
+def test_the_clock_waits_while_the_video_is_paused():
+    clock = Clock()
+    clock.heard(10.4, 0.0)
+    clock.heard(11.0, 1.0, running=False)
+    paused = clock.now(1.0)
+    assert clock.now(500.0) == paused and abs(paused - 11.4) < 0.01
+    clock.heard(11.0, 500.0)
+    assert abs(clock.now(500.5) - paused - 0.5) < 0.01
+    clock.heard(40.0, 501.0, running=False)  # moved while paused
+    assert 40 <= clock.now(600.0) <= 41

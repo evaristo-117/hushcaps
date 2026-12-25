@@ -9,7 +9,8 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QtMsgType, qInstallMessageHandler  # noqa: E402
+from PySide6.QtCore import QtMsgType, QUrl, qInstallMessageHandler  # noqa: E402
+from PySide6.QtQuick import QQuickView  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
@@ -103,3 +104,23 @@ def test_a_second_one_only_calls_the_first(app):
     assert server.listen(name)
     assert windows._call_running(name)
     server.close()
+
+
+def test_a_pause_stops_the_words_and_then_they_go_on(app):
+    view = QQuickView(QUrl.fromLocalFile(str(windows.QML / "Captions.qml")))
+    view.show()
+    drawn = view.rootObject()
+    words = [[0.1 + i * 0.3, "word"] for i in range(10)]
+    drawn.line({"line": "word " * 10, "words": words})
+    QTest.qWait(700)
+    drawn.pace("paused")
+    at = drawn.property("t")
+    assert 0.3 < at - (drawn.property("until") - 3.1) < 2
+    QTest.qWait(4000)  # the line would be over by now
+    assert drawn.property("t") == at and drawn.property("calm") == 0
+    drawn.pace("playing")
+    QTest.qWait(400)
+    assert 0.2 < drawn.property("t") - at < 0.9
+    drawn.pace("stopped")
+    assert drawn.property("calm") == 2
+    view.close()

@@ -52,6 +52,7 @@ class App(QObject):
     changed = Signal()  # the settings
     stateChanged = Signal()
     line = Signal(str)  # one event, as it came
+    pace = Signal(str)  # the video with captions: playing, paused or stopped
     told = Signal(str)  # something to say to the person
     settingsAsked = Signal()
 
@@ -189,6 +190,8 @@ class App(QObject):
                 continue
             if "line" in event:
                 self.line.emit(text.decode())
+            elif event.get("state") in ("playing", "paused", "stopped"):
+                self.pace.emit(event["state"])
             elif event.get("state") == "listening":
                 self._tell(self.say("Listening…"))
                 self.hush.start()

@@ -17,7 +17,7 @@ NETWORK = {"socket", "ssl", "http", "urllib", "urllib3", "requests", "httpx", "a
            "ftplib", "smtplib", "websockets", "yt_dlp"}  # fmt: skip
 
 
-def test_only_two_files_can_use_the_network():
+def test_only_three_files_can_use_the_network():
     users = set()
     for path in SOURCE.glob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -26,7 +26,7 @@ def test_only_two_files_can_use_the_network():
                 names.append(node.module)
             if any(n.split(".")[0] in NETWORK for n in names):
                 users.add(path.name)
-    assert users == {"models.py", "youtube.py"}
+    assert users == {"models.py", "youtube.py", "lyrics.py"}
 
 
 def test_nothing_connects_while_transcribing():

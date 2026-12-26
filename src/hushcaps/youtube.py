@@ -180,14 +180,17 @@ class Captions:
         to = self.lang.split("-")[0]
         self.translates = [a for a, b in models.TRANSLATIONS if translate and b == to]
         self.one = threading.Lock()  # translation at a time
-        self.place = None  # (video, clock) of what is playing, with captions or not
         for name, there in (("playerctl", shutil.which("playerctl")), ("yt-dlp", _has_yt_dlp())):
             if not there:
                 raise RuntimeError(f"--youtube needs {name}, see the README")
         # They come with time to spare: there is no reason for very short lines
         self.letters = max(letters, ENOUGH)
+        self._start(player, FORMAT)
+
+    def _start(self, player, form):
+        self.place = None  # (video, clock) of what is playing, with captions or not
         self.command = ["playerctl", *(["-p", player] if player else ["-a"])]
-        self.command += ["metadata", "--format", FORMAT]
+        self.command += ["metadata", "--format", form]
         self.known = {}  # video -> (lines, seconds) / None: it has none, or is on its way
         self.current = None  # (video, clock) of what is playing with captions
         self.shown = None  # (video, second) up to where lines were given
@@ -207,16 +210,23 @@ class Captions:
             return None
         paused = None
         for row in done.stdout.splitlines():
-            status, position, length, url = (row.split("\t") + [""] * 4)[:4]
-            video = video_id(url)
-            if not position.isdigit() or not video:
+            got = self._row(row)
+            if not got:
                 continue
-            found = video, int(position) / 1e6, int(length or 0) / 1e6, status == "Playing"
-            if found[3]:
-                return found
-            if status == "Paused" and self.place and self.place[0] == video:
-                paused = paused or found
+            *found, status = got
+            if status == "Playing":
+                return *found, True
+            if status == "Paused" and self.place and self.place[0] == found[0]:
+                paused = paused or (*found, False)
         return paused
+
+    def _row(self, row):
+        """(video, position, length, status) of what a player says, if it is for us."""
+        status, position, length, url = (row.split("\t") + [""] * 4)[:4]
+        video = video_id(url)
+        if not position.isdigit() or not video:
+            return None
+        return video, int(position) / 1e6, int(length or 0) / 1e6, status
 
     def _listen(self):
         """Knows of a pause at once, instead of when it next asks."""
@@ -308,6 +318,10 @@ class Captions:
             return "playing"
         return "paused" if self.held else "stopped"
 
+    def _shift(self, video):
+        """Seconds to add to where the player says it is."""
+        return 0.0
+
     def due(self):
         """The lines whose time has come since the last call, as events: the line,
         its words with the seconds left for each, and the line after it."""
@@ -315,14 +329,15 @@ class Captions:
         if not current:
             return []
         video, clock = current
-        position = clock.now(time.monotonic())
+        position = clock.now(time.monotonic()) + self._shift(video)
         now = position + EARLY
         lines = self.known[video][0]
         before = self.shown[1] if self.shown and self.shown[0] == video else None
         if before is None or not -1.5 < now - before < 3:
             # Just arrived, or jumped: only the line being said
             self.shown = (video, now)
-            said = [i for i, x in enumerate(lines) if now - 4 < x[0][0] <= now][-1:]
+            said = [i for i, x in enumerate(lines)
+                    if x[0][0] <= now < max(x[0][0] + 4, getattr(x, "until", 0))][-1:]  # fmt: skip
             return [self._event(lines, i, position) for i in said]
         if now <= before:
             return []

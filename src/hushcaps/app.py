@@ -39,7 +39,7 @@ from . import config, texts, translate
 QML = Path(__file__).with_name("qml")
 LOOKS = (("lyrics", "Lyrics"), ("cinema", "Cinema"), ("island", "Island"), ("ai", "AI"))
 # What the program that listens is started with: changing it starts it again
-ENGINE = ("lang", "letters", "youtube", "translate", "captions_lang")
+ENGINE = ("lang", "letters", "youtube", "lyrics", "translate", "captions_lang")
 
 
 def _youtube_works():
@@ -64,7 +64,7 @@ class App(QObject):
         self._on = False
         self._message = ""
         self._buffer = b""
-        self._can = {"youtube": _youtube_works(), "translate": translate.available()}
+        self._can = {"youtube": _youtube_works(), "lyrics": bool(shutil.which("playerctl")), "translate": translate.available()}
 
         self.saver = QTimer(self, singleShot=True, interval=250, timeout=self._save)
         self.again = QTimer(self, singleShot=True, interval=900, timeout=self._restart)

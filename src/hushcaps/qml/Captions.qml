@@ -39,7 +39,7 @@ Item {
 
     ListModel { id: lines }
 
-    // {line, words: [[seconds from now, word]], next}; the last two if known
+    // {line, words: [[seconds from now, word]], next, until}; the last three if known
     function line(e) {
         paused = hid = false;
         away.stop();
@@ -65,7 +65,9 @@ Item {
         while (lines.count > 5) lines.remove(0);
         until = times[times.length - 1] + 0.3;
         calm = 0;
-        hush.interval = Math.max(500, (until - t) * 1000 + (e.words ? 1400 : 3500));
+        hush.interval = Math.max(500, (until - t) * 1000 + (e.words ? 1400 : 3500),
+            // A song says how long the line is held
+            e.until ? e.until * 1000 + 900 : 0);
         hush.restart();
         ending = Date.now() + hush.interval;
         gone.stop();

@@ -238,6 +238,13 @@ Window {
                     Slide { value: win.values.letters; from: 24; to: 60; unit: win.t("letters"); onMoved: v => win.app.set("letters", v) }
                 }
                 Line {
+                    enabled: win.app.can.lyrics
+                    label: win.t("Lyrics of the songs")
+                    hint: win.app.can.lyrics ? win.t("With music. It goes online: lrc.red and LRCLIB get the title and the artist, never the sound.")
+                                             : win.t("It needs playerctl, on Linux.")
+                    Flip { value: win.values.lyrics && win.app.can.lyrics; onTurned: v => win.app.set("lyrics", v) }
+                }
+                Line {
                     enabled: win.app.can.youtube
                     label: win.t("YouTube captions")
                     hint: win.app.can.youtube ? win.t("No delay. It goes online: YouTube gets which video you watch and your language, never the sound.")

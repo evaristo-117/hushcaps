@@ -46,6 +46,9 @@ def _parser(saved):
     p.add_argument("--youtube", action=argparse.BooleanOptionalAction,
                    help="use the captions of the YouTube video that is playing, if it has them. "
                    "Goes online: it asks YouTube for them")  # fmt: skip
+    p.add_argument("--lyrics", action=argparse.BooleanOptionalAction,
+                   help="show the lyrics of the song that is playing, if somebody has them. "
+                   "Goes online: it tells its title and artist to lrc.red and LRCLIB")  # fmt: skip
     p.add_argument("--captions-lang", metavar="LANG", default=saved["captions_lang"],
                    help="language of those captions, as in es or pt-BR (default: the system's)")  # fmt: skip
     p.add_argument("--translate", action=argparse.BooleanOptionalAction,
@@ -64,6 +67,7 @@ class Output:
     def __init__(self, as_json, save):
         self.json = as_json
         self.close = lambda: None  # what to do before leaving at once
+        self.move = lambda seconds: None  # the lyrics, earlier or later
         self.said = []
         self.file = open(save, "a", encoding="utf-8") if save else None
         self.shown = -1
@@ -94,12 +98,18 @@ class Output:
                   file=sys.stderr, flush=True)  # fmt: skip
 
     def obey(self):
-        """With --json, orders come in on stdin: `save PATH` and `quit`."""
+        """With --json, orders come in on stdin: `save PATH`, `move SECONDS` (the
+        lyrics of this song; more than 0 is earlier) and `quit`."""
         for order in sys.stdin or ():  # there may be none, without a console
             word, _, rest = order.strip().partition(" ")
             if word == "quit":
                 self.close()
                 os._exit(0)
+            if word == "move":
+                try:
+                    self.tell(moved=self.move(float(rest)))
+                except (ValueError, OSError) as e:
+                    self.tell(problem=str(e))
             if word == "save" and rest:
                 try:
                     if self.said:
@@ -162,6 +172,10 @@ def main(argv=None):
         parser.error("--youtube only goes with what the computer is playing")
     if args.youtube is None:
         args.youtube = saved["youtube"] and not (args.file or args.stdin or args.mic)
+    if args.lyrics and (args.file or args.stdin or args.mic):
+        parser.error("--lyrics only goes with what the computer is playing")
+    if args.lyrics is None:
+        args.lyrics = saved["lyrics"] and not (args.file or args.stdin or args.mic)
     if args.qml:
         print(Path(__file__).with_name("qml"))
         return 0
@@ -192,7 +206,13 @@ def main(argv=None):
             return 0
         from .engine import Engine  # late: loading it takes a moment
 
-        captions = None
+        ready = []  # who may know what is being said, the best first
+        if args.lyrics:
+            from .lyrics import Lyrics
+
+            lyrics = Lyrics(captions=args.youtube)
+            out.move = lyrics.move
+            ready.append(("lyrics", lyrics))
         if args.youtube:
             from .youtube import Captions  # it brings yt-dlp
 
@@ -200,24 +220,35 @@ def main(argv=None):
             if translate:
                 translate = _ready_to_translate(args.captions_lang, out.progress)
             captions = Captions(args.letters, lang=args.captions_lang, translate=translate)
-            out.close = captions.close
+            ready.append(("youtube", captions))
+        out.close = lambda: [who.close() for _, who in ready]
         engine = Engine(folder, args.threads, args.letters)
         out.tell(state="listening")
         if args.json and not args.stdin:
             threading.Thread(target=out.obey, daemon=True).start()
         elif not args.file and not args.stdin:
             print("Listening. Ctrl+C to stop.", file=sys.stderr)
-        pace = "stopped"  # of the video with captions: playing, paused or stopped
+        pace = "stopped"  # of what has its words known: playing, paused or stopped
+        source = "sound"
         for block, rate in _source(args):
-            new = captions.pace() if captions else pace
-            if new != pace:
+            for name, who in ready:
+                if name == "lyrics" and args.json:
+                    for event in who.events():
+                        out.tell(**event)
+            new, name, who = next(
+                ((p, name, who) for name, who in ready if (p := who.pace()) != "stopped"),
+                ("stopped", "sound", None),
+            )
+            if new != pace or (new == "playing" and name != source):
                 if "playing" in (new, pace):
                     engine.forget()
-                    out.tell(source="youtube" if new == "playing" else "sound")
-                out.tell(state=new)
+                    source = name if new == "playing" else "sound"
+                    out.tell(source=source)
+                if new != pace:
+                    out.tell(state=new)
                 pace = new
             if pace == "playing":
-                for text, more in captions.due():
+                for text, more in who.due():
                     out.line(text, **more)
                 continue
             for text in engine.feed(block, rate):

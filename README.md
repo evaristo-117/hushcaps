@@ -61,6 +61,7 @@ hushcaps --file audio.wav     # transcribes a WAV
 hushcaps --mic                # listens to the microphone
 hushcaps --youtube            # uses the captions of YouTube if there are any (goes online)
 hushcaps --youtube --translate  # and translates them on your computer if they are not in your language
+hushcaps --lyrics             # with music, shows the lyrics of the song (goes online)
 ```
 
 `hushcaps --help` tells the rest.
@@ -84,6 +85,7 @@ There are only three exceptions:
 | The first time with each language | GitHub, to download the model | Nothing of yours: it is a plain download | Copy the model folder from another computer |
 | The first time you use `--translate` | Hugging Face, to download the translator | Nothing of yours: it is a plain download | Do not use the option: it is off by default |
 | Only with `--youtube` | YouTube, to ask for the captions | Which video you are watching and your language. Never the sound | Do not use the option: it is off by default |
+| Only with `--lyrics` | lrc.red and LRCLIB, to ask for the lyrics | Title and artist of the song. Never the sound | Do not use the option: it is off by default |
 
 As with any connection, those sites see your IP address.
 
@@ -107,6 +109,16 @@ With `--translate`, if there are no captions in your language they are translate
 - It starts where the video is: the first sentences come out in half a second. A 14-minute talk took 11 s with two threads and up to 175 MB of memory (Ryzen 7 5800X).
 - It is rather literal and sometimes mixes up words with several meanings. The time of each translated word is approximate.
 - It only translates YouTube captions, not what is transcribed from the sound.
+
+### Lyrics
+
+With `--lyrics`, a song shows its lyrics instead of what the model understands, which with music is little.
+
+- The player has to say the title and the artist: Spotify, YouTube Music, most music players, and YouTube videos titled like "Artist - Song". It uses `playerctl`. Anything else is transcribed as usual, and nobody is asked about it.
+- They come from [lrc.red](https://lrc.red), which often knows when each word is sung, or else from [LRCLIB](https://lrclib.net), which knows when each line is: there the time of the words is a guess.
+- When a video is longer than the record, they are placed with the video's captions if `--youtube` is on too. Without a way to place them, they are not shown.
+- With `--json`, `move 0.25` brings them a quarter of a second earlier and `move -0.25` later. It is remembered for each song.
+- `qml/Stage.qml` draws the whole song for a full screen karaoke.
 
 ## The window
 
@@ -158,6 +170,7 @@ They live in one file, shared by the program and any interface that uses it: `~/
 | `lang` | `es`, `en`, `fr`, `de` | `es` |
 | `letters` | 20 to 100 | `44` |
 | `youtube` | `true`, `false` | `false` |
+| `lyrics` | `true`, `false` | `false` |
 | `translate` | `true`, `false` | `false` |
 | `captions_lang` | `es`, `pt-BR`…, or empty for the system's | empty |
 | `look` | `lyrics`, `cinema`, `island`, `ai` | `lyrics` |
@@ -187,9 +200,17 @@ With YouTube captions, `state` also tells whether the video is `playing`, `pause
 {"line": "Hello everybody", "words": [[0.3, "Hello"], [0.6, "everybody"]], "next": "Today we are going to"}
 ```
 
+With `--lyrics` there are two more: the whole song when it starts (`null` when it ends), and the second it is at whenever that changes. `Stage.qml` takes them with `song()` and `place()`:
+
+```
+{"song": {"title": "Storm", "artist": "The Keepers", "lines": [{"words": [[10.0, "The"], [10.5, "storm"]], "until": 11.4, "side": 0, "back": "(oh)", "whole": false}]}}
+{"at": 9.75, "running": true}
+```
+
 | Order | Answer |
 |---|---|
 | `save PATH` | `{"saved": "PATH"}`, or `null` if nothing has been said yet |
+| `move SECONDS` | `{"moved": 0.25}`, how much earlier the lyrics of this song are now, or `null` if there are none |
 | `quit` | ends |
 
 The animated styles are plain Qt Quick, tied to no desktop. `hushcaps --qml` tells where they are: load `Captions.qml` and hand it every line with `line()` and those three states with `pace()`.
@@ -218,6 +239,7 @@ uv venv && uv pip install -e '.[dev,window,youtube,translate]'
 | `privacy.py` | Turns off the telemetry of the engine |
 | `models.py` | Downloads and checks the models |
 | `youtube.py` | The captions of YouTube, with `--youtube` |
+| `lyrics.py` | The lyrics of the songs, with `--lyrics` |
 | `translate.py` | The translation, with `--translate` |
 | `config.py` | The settings |
 | `qml/` | The animated styles and the windows |

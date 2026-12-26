@@ -61,6 +61,7 @@ hushcaps --file audio.wav     # transcribe un WAV
 hushcaps --mic                # escucha el micrófono
 hushcaps --youtube            # usa los subtítulos de YouTube si los hay (se conecta)
 hushcaps --youtube --translate  # y los traduce en tu equipo si no están en tu idioma
+hushcaps --lyrics             # con música, muestra la letra de la canción (se conecta)
 ```
 
 El modelo español también se defiende con el inglés, así que sirve para vídeos que mezclan los dos.
@@ -84,6 +85,7 @@ Solo hay tres excepciones:
 | La primera vez con cada idioma | GitHub, a descargar el modelo | Nada tuyo: es una descarga normal | Copia la carpeta del modelo desde otro equipo |
 | La primera vez que usas `--translate` | Hugging Face, a descargar el traductor | Nada tuyo: es una descarga normal | No uses la opción: está apagada de serie |
 | Solo si pones `--youtube` | YouTube, a pedir los subtítulos | Qué vídeo estás viendo y tu idioma. Nunca el sonido | No uses la opción: está apagada de serie |
+| Solo si pones `--lyrics` | lrc.red y LRCLIB, a pedir la letra | Título y artista de la canción. Nunca el sonido | No uses la opción: está apagada de serie |
 
 Como en cualquier conexión, esos sitios ven tu dirección IP.
 
@@ -107,6 +109,16 @@ Con `--translate`, si no hay subtítulos en tu idioma se traducen aquí mismo, s
 - Empieza por donde va el vídeo: las primeras frases salen en medio segundo. Una charla de 14 minutos costó 11 s con dos hilos y hasta 175 MB de memoria (Ryzen 7 5800X).
 - Es algo literal y a veces confunde palabras con varios sentidos. El tiempo de cada palabra traducida es aproximado.
 - Solo traduce los subtítulos de YouTube, no lo que se transcribe del sonido.
+
+### Letras de canciones
+
+Con `--lyrics`, una canción muestra su letra en vez de lo que entiende el modelo, que con música es poco.
+
+- El reproductor tiene que decir el título y el artista: Spotify, YouTube Music, casi todos los de música y los vídeos de YouTube titulados como «Artista - Canción». Usa `playerctl`. Lo demás se transcribe como siempre, sin preguntar a nadie.
+- Vienen de [lrc.red](https://lrc.red), que a menudo sabe cuándo se canta cada palabra, o si no de [LRCLIB](https://lrclib.net), que sabe cuándo empieza cada línea: ahí el tiempo de las palabras es aproximado.
+- Si un vídeo dura más que el disco, se colocan con los subtítulos del vídeo cuando `--youtube` también está puesto. Si no hay forma de colocarlas, no se muestran.
+- Con `--json`, `move 0.25` las adelanta un cuarto de segundo y `move -0.25` las atrasa. Se recuerda para cada canción.
+- `qml/Stage.qml` dibuja la canción entera, para un karaoke a pantalla completa.
 
 ## La ventana
 
@@ -164,6 +176,7 @@ Se guardan en un solo archivo, que comparten el programa y cualquier interfaz qu
 | `lang` | `es`, `en`, `fr`, `de` | `es` |
 | `letters` | de 20 a 100 | `44` |
 | `youtube` | `true`, `false` | `false` |
+| `lyrics` | `true`, `false` | `false` |
 | `translate` | `true`, `false` | `false` |
 | `captions_lang` | `es`, `pt-BR`…, o vacío para el del sistema | vacío |
 | `look` | `lyrics`, `cinema`, `island`, `ai` | `lyrics` |
@@ -195,9 +208,17 @@ Con los subtítulos de YouTube, `state` dice también si el vídeo está en marc
 
 Los estilos animados están hechos en Qt Quick, sin depender de ningún escritorio. `hushcaps --qml` dice dónde están: carga `Captions.qml` y pásale cada línea con `line()` y esos tres estados con `pace()`.
 
+Con `--lyrics` hay dos más: la canción entera cuando empieza (`null` cuando acaba) y el segundo por el que va cada vez que cambia. `Stage.qml` los recibe con `song()` y `place()`:
+
+```
+{"song": {"title": "Storm", "artist": "The Keepers", "lines": [{"words": [[10.0, "The"], [10.5, "storm"]], "until": 11.4, "side": 0, "back": "(oh)", "whole": false}]}}
+{"at": 9.75, "running": true}
+```
+
 | Orden | Respuesta |
 |---|---|
 | `save RUTA` | `{"saved": "RUTA"}`, o `null` si aún no se ha dicho nada |
+| `move SEGUNDOS` | `{"moved": 0.25}`, cuánto se adelanta ahora la letra de esta canción, o `null` si no hay |
 | `quit` | termina |
 
 ## Limitaciones
@@ -227,6 +248,7 @@ uv venv && uv pip install -e '.[dev,window,youtube,translate]'
 | `config.py` | Los ajustes |
 | `qml/` | Los estilos animados |
 | `youtube.py` | Los subtítulos de YouTube, con `--youtube` |
+| `lyrics.py` | Las letras de las canciones, con `--lyrics` |
 | `cli.py` | La terminal y el JSON |
 | `app.py`, `texts.py` | La ventana, los ajustes, el icono y sus textos |
 | `window.py` | La ventana sencilla, sin PySide6 |

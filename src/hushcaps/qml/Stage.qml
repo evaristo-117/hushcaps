@@ -28,11 +28,12 @@ Item {
     readonly property var looks: ["list", "cover", "single", "word", "classic", "neon", "wave", "paper"]
     property string look: "list"
     property string shown: "list"       // the one being drawn: it changes while nothing is seen
-    onLookChanged: if (stage.some && stage.visible) swap.restart(); else { swap.stop(); scene.opacity = 1; stage.shown = stage.look; }
+    onLookChanged: if (stage.some && stage.visible) swap.restart(); else { swap.stop(); scene.opacity = 1; stage.wear(stage.look); }
+    function wear(look) { stage.leap(); stage.shown = look; Qt.callLater(stage.tick); }
     SequentialAnimation {
         id: swap
         NumberAnimation { target: scene; property: "opacity"; to: 0; duration: 170; easing.type: Easing.OutCubic }
-        ScriptAction { script: { sheet.jump = true; stage.shown = stage.look; Qt.callLater(stage.tick); } }
+        ScriptAction { script: stage.wear(stage.look) }
         PauseAnimation { duration: 60 }
         NumberAnimation { target: scene; property: "opacity"; to: 1; duration: 320; easing.type: Easing.OutCubic }
     }
@@ -59,6 +60,17 @@ Item {
     readonly property var curve: [0.4, 0, 0.12, 1, 1, 1]
     readonly property real restful: 5   // seconds without voice that deserve the dots
 
+    // Some songs only come with the time of each line. The looks that are made of
+    // words share it out among them, by their length; the others light the line whole
+    readonly property bool guessing: shown === "word" || shown === "wave" || shown === "classic"
+    function shared(l) {
+        const letters = l.words.map(w => w[1].length + 1.5);
+        const all = letters.reduce((a, b) => a + b, 0), from = l.words[0][0];
+        const lasts = Math.min((l.until - from) * 0.92, all * 0.13);
+        let sum = 0;
+        return l.words.map((w, i) => { const at = from + lasts * sum / all; sum += letters[i]; return [at, w[1]]; });
+    }
+
     // {title, artist, lines: [{words: [[second, word]], until, side, back, whole}]} or null
     function song(e) {
         const list = [];
@@ -66,7 +78,7 @@ Item {
         for (const l of e ? e.lines : []) {
             const from = l.words[0][0];
             if (from - end >= stage.restful) list.push({ rest: true, n: n, from: end + (list.length ? 0.6 : 0), until: from - 0.2 });
-            list.push({ rest: false, n: n++, from: from, until: l.until, words: l.words, side: l.side || 0, back: l.back || "", whole: !!l.whole });
+            list.push({ rest: false, n: n++, from: from, until: l.until, words: l.whole ? stage.shared(l) : l.words, side: l.side || 0, back: l.back || "", whole: !!l.whole });
             end = Math.max(end, l.until);
         }
         stage.cur = -1;
@@ -74,15 +86,19 @@ Item {
         stage.artist = e ? e.artist : "";
         stage.rows = list;
         stage.lines = list.filter(l => !l.rest);
-        sheet.jump = true;
+        stage.leap();
         stage.tick();
     }
     function place(at, running) {
         const before = stage.t;
         stage.at = at; stage.since = Date.now(); stage.running = running;
-        if (Math.abs(at - before) > 2) sheet.jump = true;
+        if (Math.abs(at - before) > 2) stage.leap();
         stage.tick();
     }
+    // To its place at once, without going through the whole song. The heights of the
+    // lines are only known a couple of frames later
+    function leap() { sheet.jump = true; landing.restart(); }
+    Timer { id: landing; interval: 90; onTriggered: sheet.jump = false }
     function tick() {
         stage.t = stage.at + (stage.running ? (Date.now() - stage.since) / 1000 : 0);
         // It moves a little before the voice: the eye has to get there first
@@ -91,7 +107,6 @@ Item {
         if (i >= l.length || (i >= 0 && l[i].from > now)) i = -1;
         while (i + 1 < l.length && l[i + 1].from <= now) i++;
         if (i !== stage.cur) stage.cur = i;
-        Qt.callLater(() => sheet.jump = false);
     }
     readonly property var row: rows[cur] ?? null
     readonly property bool resting: !!row && row.rest
@@ -158,7 +173,7 @@ Item {
         property var line: null
         words: line ? line.words : []
         until: line ? line.until : 0
-        whole: !!line && line.whole
+        whole: !!line && line.whole && !stage.guessing
         t: singing ? stage.t : 0
         family: stage.family
         px: stage.px
@@ -180,7 +195,8 @@ Item {
                 id: column
                 width: stage.shown === "cover" ? stage.width * 0.46 : Math.min(stage.width * 0.78, stage.px * 26)
                 x: stage.shown === "cover" ? stage.width * 0.46 : (parent.width - width) / 2
-                readonly property Item here: stage.cur >= 0 ? all.itemAt(stage.cur) : null
+                // `count` too: itemAt() does not say when the items are made again
+                readonly property Item here: stage.cur >= 0 && stage.cur < all.count ? all.itemAt(stage.cur) : null
                 // From the heights the rows are going to have, not from those of now: a
                 // rest that opens or closes would move the target in every frame
                 readonly property real before: {
@@ -273,9 +289,8 @@ Item {
             anchors.fill: sheet
             visible: stage.shown === "word"
             readonly property var line: stage.shown === "word" && !stage.resting && stage.row ? stage.row : null
-            // Without the time of each word it would be a guess: the line, then
-            readonly property int i: {
-                if (!line || line.whole) return -1;
+                readonly property int i: {
+                if (!line) return -1;
                 let n = -1;
                 while (n + 1 < line.words.length && line.words[n + 1][0] <= stage.t + 0.05) n++;
                 return n;
@@ -305,14 +320,14 @@ Item {
             }
             Sung {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: solo.line && solo.line.whole ? parent.height * 0.42 - height / 2 : parent.height * 0.76
+                y: parent.height * 0.76
                 line: solo.line
                 singing: !!solo.line
-                opacity: solo.over ? 0 : solo.line && solo.line.whole ? 1 : 0.75
+                opacity: solo.over ? 0 : 0.75
                 Behavior on opacity { NumberAnimation { duration: 260 } }
                 room: parent.width * 0.8; align: 0.5
                 width: implicitWidth; height: implicitHeight
-                px: solo.line && solo.line.whole ? stage.px * 1.5 : stage.px * 0.62
+                px: stage.px * 0.62
             }
             Dots {
                 x: (parent.width - width) / 2; y: parent.height * 0.42 - height / 2

@@ -70,7 +70,7 @@ Item {
             required property var modelData
             required property int index
             readonly property real from: modelData[0]
-            readonly property real end: index + 1 < line.words.length ? Math.min(line.words[index + 1][0], from + 1.6) : Math.max(line.until, from + 0.15)
+            readonly property real end: index + 1 < line.words.length ? Math.min(line.words[index + 1][0], from + 1.6) : Math.max(Math.min(line.until, from + 2.5), from + 0.15)
             // How much of it has been sung
             readonly property real part: !line.singing ? 0 : line.whole ? 1 : Math.max(0, Math.min(1, (line.t - from) / Math.max(0.05, end - from)))
             // Up and down around its moment, for `wave`

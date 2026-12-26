@@ -118,7 +118,7 @@ Con `--lyrics`, una canción muestra su letra en vez de lo que entiende el model
 - Vienen de [lrc.red](https://lrc.red), que a menudo sabe cuándo se canta cada palabra, o si no de [LRCLIB](https://lrclib.net), que sabe cuándo empieza cada línea: ahí el tiempo de las palabras es aproximado.
 - Si un vídeo dura más que el disco, se colocan con los subtítulos del vídeo cuando `--youtube` también está puesto. Si no hay forma de colocarlas, no se muestran.
 - Con `--json`, `move 0.25` las adelanta un cuarto de segundo y `move -0.25` las atrasa. Se recuerda para cada canción.
-- `qml/Stage.qml` dibuja la canción entera, para un karaoke a pantalla completa.
+- `qml/Stage.qml` dibuja la canción entera, para un karaoke a pantalla completa, con ocho estilos: su propiedad `look`.
 
 ## La ventana
 
@@ -181,6 +181,7 @@ Se guardan en un solo archivo, que comparten el programa y cualquier interfaz qu
 | `captions_lang` | `es`, `pt-BR`…, o vacío para el del sistema | vacío |
 | `look` | `lyrics`, `cinema`, `island`, `ai` | `lyrics` |
 | `glow`, la luz de `ai` | `follow`, `dawn`, `arrive`, `outline` | `follow` |
+| `stage`, el estilo de la letra a pantalla completa | `list`, `cover`, `single`, `word`, `classic`, `neon`, `wave`, `paper` | `list` |
 | `size` | de 0.6 a 1.6 | `1` |
 | `position` | `bottom`, `top` | `bottom` |
 | `margin` | píxeles hasta el borde | `56` |

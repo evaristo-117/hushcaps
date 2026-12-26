@@ -118,7 +118,7 @@ With `--lyrics`, a song shows its lyrics instead of what the model understands, 
 - They come from [lrc.red](https://lrc.red), which often knows when each word is sung, or else from [LRCLIB](https://lrclib.net), which knows when each line is: there the time of the words is a guess.
 - When a video is longer than the record, they are placed with the video's captions if `--youtube` is on too. Without a way to place them, they are not shown.
 - With `--json`, `move 0.25` brings them a quarter of a second earlier and `move -0.25` later. It is remembered for each song.
-- `qml/Stage.qml` draws the whole song for a full screen karaoke.
+- `qml/Stage.qml` draws the whole song for a full screen karaoke, with eight looks: its `look` property.
 
 ## The window
 
@@ -175,6 +175,7 @@ They live in one file, shared by the program and any interface that uses it: `~/
 | `captions_lang` | `es`, `pt-BR`…, or empty for the system's | empty |
 | `look` | `lyrics`, `cinema`, `island`, `ai` | `lyrics` |
 | `glow`, the light of `ai` | `follow`, `dawn`, `arrive`, `outline` | `follow` |
+| `stage`, the look of the full screen lyrics | `list`, `cover`, `single`, `word`, `classic`, `neon`, `wave`, `paper` | `list` |
 | `size` | 0.6 to 1.6 | `1` |
 | `position` | `bottom`, `top` | `bottom` |
 | `margin` | pixels to the edge | `56` |

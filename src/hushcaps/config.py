@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 LANGS = ("de", "en", "es", "fr")
+STAGES = ("list", "cover", "single", "word", "classic", "neon", "wave", "paper")
 # name -> (what it is if nobody said, what is accepted)
 SETTINGS = {
     "lang": ("es", lambda v: v in LANGS),
@@ -20,6 +21,7 @@ SETTINGS = {
     "captions_lang": ("", lambda v: isinstance(v, str)),
     "look": ("lyrics", lambda v: v in ("lyrics", "cinema", "island", "ai")),
     "glow": ("follow", lambda v: v in ("follow", "dawn", "arrive", "outline")),
+    "stage": ("list", lambda v: v in STAGES),
     "size": (1.0, lambda v: type(v) in (int, float) and 0.6 <= v <= 1.6),
     "position": ("bottom", lambda v: v in ("bottom", "top")),
     "margin": (56, lambda v: type(v) is int and 0 <= v <= 600),

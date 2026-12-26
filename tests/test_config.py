@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 from hushcaps import cli, config
@@ -60,3 +61,9 @@ def test_insists_while_another_program_has_the_file(monkeypatch, tmp_path):
     refusals["read_text"] = 3
     assert config.load()["look"] == "ai"
     assert refusals == {"replace": 0, "read_text": 0}
+
+
+def test_the_drawing_and_the_settings_have_the_same_looks():
+    qml = (Path(config.__file__).parent / "qml" / "Stage.qml").read_text(encoding="utf-8")
+    listed = re.search(r"var looks: (\[.*?\])", qml).group(1)
+    assert tuple(json.loads(listed)) == config.STAGES

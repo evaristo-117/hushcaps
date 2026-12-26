@@ -62,6 +62,7 @@ hushcaps --mic                # escucha el micrófono
 hushcaps --youtube            # usa los subtítulos de YouTube si los hay (se conecta)
 hushcaps --youtube --translate  # y los traduce en tu equipo si no están en tu idioma
 hushcaps --lyrics             # con música, muestra la letra de la canción (se conecta)
+hushcaps --only-lyrics        # solo las letras, sin escuchar: arranca al momento
 ```
 
 El modelo español también se defiende con el inglés, así que sirve para vídeos que mezclan los dos.

@@ -49,6 +49,8 @@ def _parser(saved):
     p.add_argument("--lyrics", action=argparse.BooleanOptionalAction,
                    help="show the lyrics of the song that is playing, if somebody has them. "
                    "Goes online: it tells its title and artist to lrc.red and LRCLIB")  # fmt: skip
+    p.add_argument("--only-lyrics", action="store_true",
+                   help="as --lyrics, but without listening to anything else: it starts at once")  # fmt: skip
     p.add_argument("--captions-lang", metavar="LANG", default=saved["captions_lang"],
                    help="language of those captions, as in es or pt-BR (default: the system's)")  # fmt: skip
     p.add_argument("--translate", action=argparse.BooleanOptionalAction,
@@ -71,10 +73,22 @@ class Output:
         self.said = []
         self.file = open(save, "a", encoding="utf-8") if save else None
         self.shown = -1
+        self.turn = threading.Lock()  # several threads tell things
 
     def tell(self, **event):
         if self.json:
-            print(json.dumps(event, ensure_ascii=False), flush=True)
+            with self.turn:
+                print(json.dumps(event, ensure_ascii=False), flush=True)
+
+    def sing(self, lyrics):
+        """The song, for whoever draws it whole."""
+        try:
+            while True:
+                for event in lyrics.events():
+                    self.tell(**event)
+                time.sleep(0.05)
+        except BrokenPipeError:
+            os._exit(0)
 
     def line(self, text, **more):
         self.said.append(time.strftime("[%H:%M:%S] ") + text)
@@ -156,6 +170,12 @@ def _windows():
     return run
 
 
+def _ticks():
+    while True:
+        time.sleep(0.05)
+        yield None, 0
+
+
 def _source(args):
     if args.file:
         return audio.from_file(args.file, args.realtime)
@@ -172,6 +192,8 @@ def main(argv=None):
         parser.error("--youtube only goes with what the computer is playing")
     if args.youtube is None:
         args.youtube = saved["youtube"] and not (args.file or args.stdin or args.mic)
+    if args.only_lyrics:
+        args.lyrics = True
     if args.lyrics and (args.file or args.stdin or args.mic):
         parser.error("--lyrics only goes with what the computer is playing")
     if args.lyrics is None:
@@ -201,10 +223,11 @@ def main(argv=None):
             print("\n".join(audio.devices()))
             return 0
         out = Output(args.json, args.save)
-        folder = models.get(args.lang, out.progress)
+        folder = None if args.only_lyrics else models.get(args.lang, out.progress)
         if args.download:
             return 0
-        from .engine import Engine  # late: loading it takes a moment
+        if not args.only_lyrics:
+            from .engine import Engine  # late: loading it takes a moment
 
         ready = []  # who may know what is being said, the best first
         if args.lyrics:
@@ -213,7 +236,9 @@ def main(argv=None):
             lyrics = Lyrics(captions=args.youtube)
             out.move = lyrics.move
             ready.append(("lyrics", lyrics))
-        if args.youtube:
+            if args.json:  # at once, without waiting for the model to load
+                threading.Thread(target=out.sing, args=(lyrics,), daemon=True).start()
+        if args.youtube and not args.only_lyrics:
             from .youtube import Captions  # it brings yt-dlp
 
             translate = saved["translate"] if args.translate is None else args.translate
@@ -222,7 +247,7 @@ def main(argv=None):
             captions = Captions(args.letters, lang=args.captions_lang, translate=translate)
             ready.append(("youtube", captions))
         out.close = lambda: [who.close() for _, who in ready]
-        engine = Engine(folder, args.threads, args.letters)
+        engine = None if args.only_lyrics else Engine(folder, args.threads, args.letters)
         out.tell(state="listening")
         if args.json and not args.stdin:
             threading.Thread(target=out.obey, daemon=True).start()
@@ -230,18 +255,15 @@ def main(argv=None):
             print("Listening. Ctrl+C to stop.", file=sys.stderr)
         pace = "stopped"  # of what has its words known: playing, paused or stopped
         source = "sound"
-        for block, rate in _source(args):
-            for name, who in ready:
-                if name == "lyrics" and args.json:
-                    for event in who.events():
-                        out.tell(**event)
+        for block, rate in _ticks() if args.only_lyrics else _source(args):
             new, name, who = next(
                 ((p, name, who) for name, who in ready if (p := who.pace()) != "stopped"),
                 ("stopped", "sound", None),
             )
             if new != pace or (new == "playing" and name != source):
                 if "playing" in (new, pace):
-                    engine.forget()
+                    if engine:
+                        engine.forget()
                     source = name if new == "playing" else "sound"
                     out.tell(source=source)
                 if new != pace:
@@ -250,6 +272,8 @@ def main(argv=None):
             if pace == "playing":
                 for text, more in who.due():
                     out.line(text, **more)
+                continue
+            if not engine:
                 continue
             for text in engine.feed(block, rate):
                 out.line(text)

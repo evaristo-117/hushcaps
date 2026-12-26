@@ -62,6 +62,7 @@ hushcaps --mic                # listens to the microphone
 hushcaps --youtube            # uses the captions of YouTube if there are any (goes online)
 hushcaps --youtube --translate  # and translates them on your computer if they are not in your language
 hushcaps --lyrics             # with music, shows the lyrics of the song (goes online)
+hushcaps --only-lyrics        # only the lyrics, without listening: starts at once
 ```
 
 `hushcaps --help` tells the rest.

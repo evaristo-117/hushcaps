@@ -181,7 +181,14 @@ Item {
                 width: stage.shown === "cover" ? stage.width * 0.46 : Math.min(stage.width * 0.78, stage.px * 26)
                 x: stage.shown === "cover" ? stage.width * 0.46 : (parent.width - width) / 2
                 readonly property Item here: stage.cur >= 0 ? all.itemAt(stage.cur) : null
-                y: sheet.height * 0.4 - (here ? here.y + here.height / 2 : 0)
+                // From the heights the rows are going to have, not from those of now: a
+                // rest that opens or closes would move the target in every frame
+                readonly property real before: {
+                    let sum = 0;
+                    for (let i = 0; i < stage.cur && i < all.count; i++) { const o = all.itemAt(i); if (o) sum += o.full; }
+                    return sum;
+                }
+                y: sheet.height * 0.4 - (here ? before + here.full / 2 : 0)
                 Behavior on y { enabled: !sheet.jump; NumberAnimation { duration: 620; easing.type: Easing.BezierSpline; easing.bezierCurve: stage.curve } }
                 Repeater {
                     id: all
@@ -195,8 +202,10 @@ Item {
                         readonly property bool singing: now && !modelData.rest
                         width: column.width
                         // A rest only takes up room while it lasts
-                        height: modelData.rest ? (now ? stage.px * 1.9 : 0) : body.implicitHeight + stage.px * (stage.centred ? 0.8 : 0.62)
-                        Behavior on height { enabled: row.modelData.rest && !sheet.jump; NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
+                        readonly property real full: modelData.rest ? (now ? stage.px * 1.9 : 0) : body.implicitHeight + stage.px * (stage.centred ? 0.8 : 0.62)
+                        height: full
+                        // As the column moves, so that together they are one movement
+                        Behavior on height { enabled: row.modelData.rest && !sheet.jump; NumberAnimation { duration: 620; easing.type: Easing.BezierSpline; easing.bezierCurve: stage.curve } }
                         opacity: now ? 1 : stage.shown === "single" ? (d === 1 ? 0.42 : 0)
                             : stage.shown === "neon" ? (d < 0 ? 0.16 : Math.max(0.1, 0.36 - 0.08 * d))
                             : d < 0 ? 0.26 : Math.max(0.16, 0.5 - 0.08 * d)
@@ -204,8 +213,8 @@ Item {
                         // Gone before the edge cuts them
                         readonly property real above: y + column.y
                         readonly property real edge: Math.max(0, Math.min(1, above / (sheet.height * 0.12), (sheet.height - above - height) / (sheet.height * 0.12)))
-                        // Only what can be seen is drawn
-                        visible: Math.abs(d) < 14
+                        // Never `visible: false` for the far ones: the column would close
+                        // their gap and everything would jump. With no opacity they cost nothing
 
                         Dots {
                             rest: row.modelData.rest ? row.modelData : null

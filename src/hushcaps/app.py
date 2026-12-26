@@ -64,7 +64,11 @@ class App(QObject):
         self._on = False
         self._message = ""
         self._buffer = b""
-        self._can = {"youtube": _youtube_works(), "lyrics": bool(shutil.which("playerctl")), "translate": translate.available()}
+        self._can = {
+            "youtube": _youtube_works(),
+            "lyrics": bool(shutil.which("playerctl")),
+            "translate": translate.available(),
+        }
 
         self.saver = QTimer(self, singleShot=True, interval=250, timeout=self._save)
         self.again = QTimer(self, singleShot=True, interval=900, timeout=self._restart)
